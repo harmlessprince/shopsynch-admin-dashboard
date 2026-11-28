@@ -59,3 +59,30 @@ export function getTelegramModeWarning(url, currentMode) {
   }
   return null;
 }
+
+export const CUSTOMER_TELEGRAM_WEBHOOK_PATH = '/v1/webhooks/telegram/customer/shared';
+
+/**
+ * Validates the customer shopping bot webhook URL. A blank value is allowed: the server then
+ * uses its own base URL plus the customer webhook path.
+ *
+ * @param {string} url
+ * @returns {string|null} Error message or null if valid
+ */
+export function validateCustomerTelegramWebhookUrl(url) {
+  const trimmed = typeof url === 'string' ? url.trim() : '';
+  if (!trimmed) return null;
+  if (!trimmed.startsWith('https://')) {
+    return 'The URL must start with https://';
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return 'Please enter a valid URL.';
+  }
+  if (!parsed.pathname.endsWith(CUSTOMER_TELEGRAM_WEBHOOK_PATH)) {
+    return `The URL must end with ${CUSTOMER_TELEGRAM_WEBHOOK_PATH}`;
+  }
+  return null;
+}
