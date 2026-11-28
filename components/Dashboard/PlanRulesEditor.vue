@@ -67,7 +67,12 @@ const areaChoices = (def) => {
   const allowed = areaOptions(def);
   const src = props.source?.[def.code];
   const extra = typeof src === "string" && src && !allowed.includes(src) ? [src] : [];
-  return [{ label: `Not set (default: ${defaultText(def)})`, value: "" }, ...[...allowed, ...extra].map((v) => ({ label: capitalize(v), value: v }))];
+  const saved = initialRaw(props.source, def.code, def);
+  const note = (v) => (v === saved ? "saved" : "");
+  return [
+    { label: `Not set (default: ${defaultText(def)})`, value: "", note: note("") },
+    ...[...allowed, ...extra].map((v) => ({ label: capitalize(v), value: v, note: note(v) })),
+  ];
 };
 const toggleOn = (def) => (def.code in props.edits ? props.edits[def.code] : effectiveToggle(def, props.source));
 const kindOfOther = (code) => otherKind(props.source[code]);
@@ -91,14 +96,14 @@ const kindOfOther = (code) => otherKind(props.source[code]);
     <!-- Tier 2: grouped controls -->
     <section v-for="group in groups" :key="group.kind" class="space-y-[0.8rem]">
       <h5 class="text-[1.2rem] font-[700] uppercase tracking-wide text-slate-500">{{ group.heading }} <span class="font-[400] normal-case">({{ group.rules.length }}<template v-if="group.rules.length !== group.total"> of {{ group.total }}</template>)</span></h5>
-      <div class="grid grid-cols-1 gap-[1rem] md:grid-cols-2">
+      <div class="space-y-[1rem]">
         <div
           v-for="def in group.rules"
           :key="def.code"
-          class="flex flex-col justify-between gap-[0.8rem] rounded-[8px] border p-[1.2rem]"
+          class="flex flex-col gap-[0.8rem] rounded-[8px] border p-[1.2rem] md:flex-row md:items-start md:justify-between md:gap-[2rem]"
           :class="errorOf(def.code) ? 'border-[#B42318]' : isChanged(def.code) ? 'border-primary bg-slate-50' : 'border-slate-200'"
         >
-          <div>
+          <div class="md:w-[45%] md:shrink-0">
             <div class="flex flex-wrap items-center gap-[0.6rem]">
               <span class="font-[700] text-slate-800">{{ def.label || def.code }}</span>
               <StatusBadge v-if="markNew && isNewRule(source, def.code)" tone="info" label="New" />
@@ -108,7 +113,7 @@ const kindOfOther = (code) => otherKind(props.source[code]);
             <p v-if="def.description" class="mt-[0.2rem] text-[1.2rem] text-slate-500">{{ def.description }}</p>
           </div>
 
-          <div class="space-y-[0.4rem]">
+          <div class="min-w-0 space-y-[0.4rem] md:flex-1">
             <label v-if="def.kind === 'feature'" class="flex items-center gap-[0.8rem] font-[600] text-slate-700">
               <input
                 type="checkbox"
@@ -130,11 +135,11 @@ const kindOfOther = (code) => otherKind(props.source[code]);
               :error="errorOf(def.code)"
               @update:model-value="setEdit(def.code, $event)"
             />
-            <BaseSelectInput
+            <RadioChipGroup
               v-else
               :model-value="current(def.code)"
               :options="areaChoices(def)"
-              :name="`${idPrefix}-${def.code}`"
+              :label="def.label || def.code"
               :error="errorOf(def.code)"
               @update:model-value="setEdit(def.code, $event)"
             />
@@ -156,7 +161,7 @@ const kindOfOther = (code) => otherKind(props.source[code]);
     <details v-if="others.length" class="rounded-[8px] border border-slate-200 p-[1.2rem]" :open="otherHasError">
       <summary class="cursor-pointer font-[700] text-slate-700">Other rules ({{ others.length }})</summary>
       <p class="mt-[0.6rem] text-[1.2rem] text-slate-500">These are not in the rule catalogue. They are saved unchanged unless you edit them here.</p>
-      <div class="mt-[1rem] grid grid-cols-1 gap-[1rem] md:grid-cols-2">
+      <div class="mt-[1rem] space-y-[1rem]">
         <div v-for="code in others" :key="code" class="space-y-[0.4rem] rounded-[8px] border border-slate-200 p-[1.2rem]" :class="errorOf(code) ? 'border-[#B42318]' : ''">
           <div class="flex flex-wrap items-center gap-[0.6rem]">
             <code class="font-[600] text-slate-800">{{ code }}</code>

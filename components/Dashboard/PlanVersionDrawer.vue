@@ -61,7 +61,7 @@ function afterRetire(saved) {
 </script>
 
 <template>
-  <Drawer :open="open" content-class="p-0" @update:open="emit('update:open', $event)">
+  <Drawer :open="open" content-class="p-0" width-class="w-full md:max-w-[85vw] lg:max-w-[80rem] 2xl:max-w-[90rem]" @update:open="emit('update:open', $event)">
     <div class="flex items-center justify-between border-b border-slate-100 px-[2.4rem] py-[1.8rem]">
       <div class="flex items-center gap-[1rem]">
         <BaseButton v-if="panel !== 'detail'" size="sm" radius="8px" variant="ghost" @click="back">

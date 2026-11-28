@@ -2,7 +2,7 @@
 import { reactive, ref, computed, onMounted } from "vue";
 import { useAdminPlanVersionsStore } from "~/stores/adminPlanVersions.store.js";
 import { useAdminBillingPlansStore } from "~/stores/adminBillingPlans.store.js";
-import { buildRules, splitRuleErrors, apiPolicyFields } from "~/utils/planRules.js";
+import { buildRules, splitRuleErrors, apiPolicyFields, addableUsageKeys, buildUsageLimits } from "~/utils/planRules.js";
 import { logger } from "~/utils/helpers.js";
 import { errorsUnder, unplacedErrors, focusFirstError } from "~/utils/billingAdminWrite.js";
 
@@ -78,7 +78,19 @@ const summaryHint = computed(() => (!editLimits.value && summaryErrors.value.som
 
 const addPrice = () => form.prices.push({ periodUnitCount: "", amount: "", baselineAmount: "", active: true, publicVisible: true, adminOnly: false });
 const removePrice = (index) => form.prices.splice(index, 1);
-const addUsage = () => form.usage.push({ key: "", value: "" });
+// Limit names are never typed: existing rows keep their name and a new row's name is picked from the known limit names.
+const sourceUsage = source?.limits?.usageLimits || {};
+const usagePick = ref("");
+const usageChoices = computed(() => addableUsageKeys(catalogue.value, form.usage.map((u) => u.key)));
+const usageOptions = computed(() => [
+  { label: usageChoices.value.length ? "Add a limit..." : catalogue.value.length ? "All known limits are on this version" : "Known limit names are not loaded", value: "" },
+  ...usageChoices.value.map((d) => ({ label: `${d.label || d.code} (${d.code})`, value: d.code })),
+]);
+const usageLabel = (key) => catalogue.value.find((d) => d.code === key)?.label || "";
+function addUsage(code) {
+  if (code) form.usage.push({ key: code, value: "" });
+  usagePick.value = "";
+}
 const removeUsage = (index) => form.usage.splice(index, 1);
 
 const asValue = (text) => {
@@ -105,7 +117,7 @@ async function submit() {
     }
     limits = {
       featureEntitlements: form.features.split("\n").map((f) => f.trim()).filter(Boolean),
-      usageLimits: Object.fromEntries(form.usage.filter((u) => u.key.trim()).map((u) => [u.key.trim(), asValue(u.value)])),
+      usageLimits: buildUsageLimits(sourceUsage, catalogue.value, form.usage, asValue),
       // A version that had none and was not touched sends none (the backend keeps its default).
       featureAccessRules: Object.keys(rules.values).length || Object.keys(sourceRules).length ? rules.values : undefined,
       apiUsagePolicy: Object.keys(policy.values).length || Object.keys(sourcePolicy).length ? policy.values : undefined,
@@ -173,13 +185,19 @@ const err = (name) => localErrors.value[name] || store.fieldErrors[name] || "";
       <template v-else>
         <BaseTextArea v-model="form.features" label="Features (one per line)" :rows="5" :error="err('featureEntitlements') || err('limits.featureEntitlements')" />
         <div class="space-y-[0.8rem]">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-[1rem]">
             <span class="font-[600] text-slate-700">Usage limits</span>
-            <BaseButton size="sm" radius="8px" variant="outline" @click="addUsage">Add limit</BaseButton>
+            <div class="w-full sm:w-[32rem]">
+              <BaseSelectInput v-model="usagePick" name="usage-limit-name" :options="usageOptions" :disabled="!usageChoices.length" @update:model-value="addUsage" />
+            </div>
           </div>
-          <div v-for="(row, index) in form.usage" :key="index" class="grid grid-cols-[1fr_1fr_auto] items-end gap-[1rem]">
-            <AppInput v-model="row.key" label="Limit name" />
-            <AppInput v-model="row.value" label="Value" />
+          <div v-for="(row, index) in form.usage" :key="row.key" class="grid grid-cols-[1fr_1fr_auto] items-end gap-[1rem]">
+            <div>
+              <p class="ds-label mb-[6px]">Limit name</p>
+              <p class="font-[600] text-slate-800">{{ usageLabel(row.key) || row.key }}</p>
+              <code v-if="usageLabel(row.key)" class="text-[1.1rem] text-slate-400">{{ row.key }}</code>
+            </div>
+            <AppInput v-model="row.value" label="Value" :name="`usage-${row.key}`" />
             <BaseButton size="sm" radius="8px" variant="outline" @click="removeUsage(index)">Remove</BaseButton>
           </div>
           <p v-if="err('usageLimits') || err('limits.usageLimits')" class="text-[1.3rem] font-[600] text-[#B42318]">{{ err("usageLimits") || err("limits.usageLimits") }}</p>

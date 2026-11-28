@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildRules, splitRuleErrors, describeRule, otherCodes, changeSummary, apiPolicyFields, isNewRule } from '../../utils/planRules.js'
+import { buildRules, splitRuleErrors, describeRule, otherCodes, changeSummary, apiPolicyFields, isNewRule, addableUsageKeys, buildUsageLimits } from '../../utils/planRules.js'
 import { planVersionDraftSchema } from '../../schemas/planVersion.schema.ts'
 
 const catalogue = [
@@ -111,4 +111,20 @@ test('draft schema keeps typed rules and unknown policy keys, and refuses a non-
   assert.deepEqual(ok.limits.featureAccessRules, { a: true, b: 0, c: 'x', d: { z: 1 } })
   assert.equal(ok.limits.apiUsagePolicy.extra, 'k')
   assert.equal(planVersionDraftSchema.safeParse({ ...base, limits: { featureAccessRules: { a: NaN } } }).success, false)
+})
+
+test('output keys are always source keys plus catalogue codes (keys cannot be invented)', () => {
+  const edits = { staff_limit: '1', telegram_shopping_assistant: true, made_up: 'x', legacy_flag: 'z' }
+  const keys = Object.keys(buildRules(source, catalogue, edits).values)
+  const allowed = new Set([...Object.keys(source), ...catalogue.map((d) => d.code)])
+  assert.ok(keys.every((k) => allowed.has(k)))
+  assert.equal(keys.includes('made_up'), false)
+})
+
+test('usage limits: picker lists known limit names not already on the version; free-text keys are dropped', () => {
+  assert.deepEqual(addableUsageKeys(catalogue, ['staff_limit']).map((d) => d.code), ['invoices_monthly_limit'])
+  assert.deepEqual(addableUsageKeys([], []), [])
+  const rows = [{ key: 'staff_limit', value: '3' }, { key: 'invoices_monthly_limit', value: '9' }, { key: 'typed_by_hand', value: '1' }]
+  const out = buildUsageLimits({ staff_limit: 5, old_key: 1 }, catalogue, rows, Number)
+  assert.deepEqual(out, { staff_limit: 3, invoices_monthly_limit: 9 })
 })

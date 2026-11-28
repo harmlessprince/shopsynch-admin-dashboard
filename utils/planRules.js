@@ -170,3 +170,20 @@ export const apiPolicyFields = [
   { code: "enforcementMode", kind: "area", allowedValues: API_ENFORCEMENT_MODES, label: "Enforcement mode", missingKeyMeaning: "alert only" },
   { code: "testCapEnforcementMode", kind: "area", allowedValues: API_ENFORCEMENT_MODES, label: "Test cap enforcement mode", missingKeyMeaning: "same as enforcement mode" },
 ];
+
+// Usage limit names an admin may pick when adding a limit: the catalogue's limit rules (built from the backend's
+// entitlement code constants), minus names the version already has. The backend does not validate usageLimits keys
+// itself, so the catalogue is the only list of known names; with no catalogue nothing can be added.
+export const addableUsageKeys = (catalogue, existingKeys) => {
+  const taken = new Set(existingKeys || []);
+  return (catalogue || []).filter((def) => def.kind === "limit" && !taken.has(def.code));
+};
+
+/**
+ * Builds usageLimits from the form rows. A row only counts when its key was in the source or is a known limit name,
+ * so a key can never be typed or renamed. `coerce` turns the value text into a typed value.
+ */
+export function buildUsageLimits(sourceUsage, catalogue, rows, coerce) {
+  const allowed = new Set([...Object.keys(sourceUsage || {}), ...(catalogue || []).filter((d) => d.kind === "limit").map((d) => d.code)]);
+  return Object.fromEntries((rows || []).filter((row) => allowed.has(row.key)).map((row) => [row.key, coerce(row.value)]));
+}
