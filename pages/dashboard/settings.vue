@@ -39,11 +39,16 @@ const newSetting = ref({
 const searchTerms = computed(() => search.value.trim().toLowerCase().split(/\s+/).filter(Boolean));
 
 // Every word typed must appear in the setting's name (label), key or description, in any order.
+// The customer bot URL is edited in its own card above, so it is left out of this generic list.
+const listedSettings = computed(() =>
+  adminSettingsStore.settings.filter((setting) => setting.key !== "customerTelegramWebhookUrl")
+);
+
 const matchingSettings = computed(() => {
   if (!searchTerms.value.length) {
-    return adminSettingsStore.settings;
+    return listedSettings.value;
   }
-  return adminSettingsStore.settings.filter((setting) => {
+  return listedSettings.value.filter((setting) => {
     const text = `${setting.label || ""} ${setting.key || ""} ${setting.description || ""}`.toLowerCase();
     return searchTerms.value.every((term) => text.includes(term));
   });
@@ -508,12 +513,23 @@ onMounted(fetchSettings);
       </div>
     </section>
 
+    <section class="space-y-[1.2rem] rounded-[8px] bg-slate-50 p-[1.6rem]" aria-labelledby="telegram-webhooks-heading">
+      <div>
+        <h2 id="telegram-webhooks-heading" class="text-[1.8rem] font-[700] text-[#000]">Telegram webhooks</h2>
+        <p class="mt-[0.4rem] text-[1.2rem] text-slate-600">
+          ShopSynch runs two separate Telegram bots. Each one has its own webhook below. Dashboard mode: {{ currentMode }}.
+        </p>
+      </div>
+
     <!-- Telegram Bot Webhook Settings Card -->
-    <section id="setting-telegramWebhookUrl" class="rounded-[8px] bg-white p-[2rem] shadow-sm">
+    <section id="setting-telegramWebhookUrl" class="rounded-[8px] border border-slate-200 bg-white p-[2rem] shadow-sm">
       <div class="flex flex-col gap-[1.6rem]">
         <div class="flex flex-col gap-[1.2rem] lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 class="text-[1.6rem] font-[700] text-[#000]">Telegram Bot Webhook</h2>
+            <h3 class="text-[1.6rem] font-[700] text-[#000]">Merchant operations bot</h3>
+            <p class="mt-[0.4rem] text-[1.2rem] text-slate-600">
+              The bot your team uses for commands, order capture and alerts. Staff only.
+            </p>
             <p class="mt-[0.4rem] text-[1.2rem] text-slate-600">
               Configure and register the public HTTPS webhook URL where Telegram delivers bot updates.
               Routing to the test or live bot is determined by the <code>apikey</code> query parameter.
@@ -608,6 +624,9 @@ onMounted(fetchSettings);
           </div>
         </div>
       </div>
+    </section>
+
+    <DashboardCustomerTelegramWebhookCard :dashboard-mode="currentMode" />
     </section>
 
     <!-- Confirmation Modal for Telegram Webhook Registration -->
