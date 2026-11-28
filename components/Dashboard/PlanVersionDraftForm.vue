@@ -1,6 +1,9 @@
 <script setup>
-import { reactive, ref, computed } from "vue";
+import { reactive, ref, computed, onMounted } from "vue";
 import { useAdminPlanVersionsStore } from "~/stores/adminPlanVersions.store.js";
+import { useAdminBillingPlansStore } from "~/stores/adminBillingPlans.store.js";
+import { buildRules, splitRuleErrors, apiPolicyFields } from "~/utils/planRules.js";
+import { logger } from "~/utils/helpers.js";
 import { errorsUnder, unplacedErrors, focusFirstError } from "~/utils/billingAdminWrite.js";
 
 const props = defineProps({
@@ -14,11 +17,11 @@ const props = defineProps({
 
 const emit = defineEmits(["saved", "cancel"]);
 const store = useAdminPlanVersionsStore();
+const plansStore = useAdminBillingPlansStore();
 const isEdit = computed(() => Boolean(props.version));
 const source = props.version || props.base;
 
 const toText = (v) => (v === null || v === undefined ? "" : String(v));
-const json = (v) => (v && Object.keys(v).length ? JSON.stringify(v, null, 2) : "");
 
 const form = reactive({
   prices: (source?.prices || []).map((p) => ({
@@ -34,22 +37,41 @@ const form = reactive({
   })),
   features: (source?.limits?.featureEntitlements || []).join("\n"),
   usage: Object.entries(source?.limits?.usageLimits || {}).map(([key, value]) => ({ key, value: toText(value) })),
-  accessRules: json(source?.limits?.featureAccessRules),
-  apiPolicy: json(source?.limits?.apiUsagePolicy),
   changeNote: "",
   reason: "",
 });
 const editLimits = ref(isEdit.value || Boolean(source?.limits));
 const localErrors = ref({});
+// Only what the admin touched; everything else is written back exactly as in the source version.
+const ruleEdits = ref({});
+const policyEdits = ref({});
+const sourceRules = source?.limits?.featureAccessRules || {};
+const sourcePolicy = source?.limits?.apiUsagePolicy || {};
+const catalogue = computed(() => plansStore.planRules || []);
+const catalogueFailed = ref(false);
+onMounted(async () => {
+  if (catalogue.value.length) return;
+  try {
+    await plansStore.fetchPlanRules();
+  } catch (err) {
+    logger.error("Failed to load plan rules", err);
+    catalogueFailed.value = true;
+  }
+});
 const formEl = ref(null);
 
-const LIMIT_HINT = 'Remove those keys from the JSON, or untick "Change limits" to keep the current limits as they are.';
+const LIMIT_HINT = 'Undo those changes, or untick "Change limits" to keep the current limits as they are.';
 const withLimitPrefix = (name) => [name, `limits.${name}`];
 const limitNames = ["featureEntitlements", "usageLimits", "featureAccessRules", "apiUsagePolicy"].flatMap(withLimitPrefix);
 const visibleNames = computed(() => ["prices", "changeNote", "reason", ...(editLimits.value ? limitNames : [])]);
-const accessRuleErrors = computed(() => errorsUnder(store.fieldErrors, withLimitPrefix("featureAccessRules")));
+const ruleNames = withLimitPrefix("featureAccessRules");
+const policyNames = withLimitPrefix("apiUsagePolicy");
+// Refusals named after a rule show beside its control; the rest stay in a summary.
+const ruleCodes = computed(() => [...catalogue.value.map((d) => d.code), ...Object.keys(sourceRules)]);
+const policyCodes = computed(() => [...apiPolicyFields.map((d) => d.code), ...Object.keys(sourcePolicy)]);
+const ruleErrorSplit = computed(() => splitRuleErrors(store.fieldErrors, ruleNames, ruleCodes.value));
+const policyErrorSplit = computed(() => splitRuleErrors(store.fieldErrors, policyNames, policyCodes.value));
 const usageErrors = computed(() => errorsUnder(store.fieldErrors, withLimitPrefix("usageLimits")));
-const apiPolicyErrors = computed(() => errorsUnder(store.fieldErrors, withLimitPrefix("apiUsagePolicy")));
 // Refusals no visible field shows (including limit keys while "Change limits" is off).
 const summaryErrors = computed(() => unplacedErrors(store.fieldErrors, visibleNames.value));
 const summaryHint = computed(() => (!editLimits.value && summaryErrors.value.some((e) => limitNames.some((n) => e.key.startsWith(`${n}.`) || e.key === n)) ? LIMIT_HINT : ""));
@@ -67,18 +89,6 @@ const asValue = (text) => {
   return t;
 };
 
-function parseJson(text, field) {
-  if (!text.trim()) return undefined;
-  try {
-    const value = JSON.parse(text);
-    if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch {
-    // falls through to the error below
-  }
-  localErrors.value[field] = "Enter a valid JSON object.";
-  return undefined;
-}
-
 async function submit() {
   store.clearErrors();
   localErrors.value = {};
@@ -87,16 +97,19 @@ async function submit() {
     .map(({ existing, ...row }) => row);
   let limits;
   if (editLimits.value) {
-    limits = {
-      featureEntitlements: form.features.split("\n").map((f) => f.trim()).filter(Boolean),
-      usageLimits: Object.fromEntries(form.usage.filter((u) => u.key.trim()).map((u) => [u.key.trim(), asValue(u.value)])),
-      featureAccessRules: parseJson(form.accessRules, "featureAccessRules"),
-      apiUsagePolicy: parseJson(form.apiPolicy, "apiUsagePolicy"),
-    };
-    if (Object.keys(localErrors.value).length) {
+    const rules = buildRules(sourceRules, catalogue.value, ruleEdits.value);
+    const policy = buildRules(sourcePolicy, apiPolicyFields, policyEdits.value);
+    if (Object.keys(rules.errors).length || Object.keys(policy.errors).length) {
       focusFirstError(formEl.value);
       return;
     }
+    limits = {
+      featureEntitlements: form.features.split("\n").map((f) => f.trim()).filter(Boolean),
+      usageLimits: Object.fromEntries(form.usage.filter((u) => u.key.trim()).map((u) => [u.key.trim(), asValue(u.value)])),
+      // A version that had none and was not touched sends none (the backend keeps its default).
+      featureAccessRules: Object.keys(rules.values).length || Object.keys(sourceRules).length ? rules.values : undefined,
+      apiUsagePolicy: Object.keys(policy.values).length || Object.keys(sourcePolicy).length ? policy.values : undefined,
+    };
   }
   const saved = await store.saveDraft(
     { planId: props.planId, prices: prices.length ? prices : undefined, limits, changeNote: form.changeNote, reason: form.reason },
@@ -172,10 +185,32 @@ const err = (name) => localErrors.value[name] || store.fieldErrors[name] || "";
           <p v-if="err('usageLimits') || err('limits.usageLimits')" class="text-[1.3rem] font-[600] text-[#B42318]">{{ err("usageLimits") || err("limits.usageLimits") }}</p>
           <BillingErrorSummary :errors="usageErrors.filter((e) => e.key !== 'usageLimits' && e.key !== 'limits.usageLimits')" title="These usage limits were refused" :hint="LIMIT_HINT" />
         </div>
-        <BaseTextArea v-model="form.accessRules" label="Access levels (JSON, advanced)" :rows="4" :error="err('featureAccessRules') || err('limits.featureAccessRules')" />
-        <BillingErrorSummary :errors="accessRuleErrors.filter((e) => e.key !== 'featureAccessRules' && e.key !== 'limits.featureAccessRules')" title="These access levels were refused" :hint="LIMIT_HINT" />
-        <BaseTextArea v-model="form.apiPolicy" label="API usage policy (JSON, advanced)" :rows="4" :error="err('apiUsagePolicy') || err('limits.apiUsagePolicy')" />
-        <BillingErrorSummary :errors="apiPolicyErrors.filter((e) => e.key !== 'apiUsagePolicy' && e.key !== 'limits.apiUsagePolicy')" title="These API policy entries were refused" :hint="LIMIT_HINT" />
+        <div class="space-y-[1rem] rounded-[8px] border border-slate-200 p-[1.4rem]">
+          <div>
+            <h5 class="font-[700] text-slate-900">Access levels</h5>
+            <p class="text-[1.3rem] text-slate-500">Switch features on or off, set caps and choose dashboard access. Rules you do not touch are saved exactly as they are in the source version.</p>
+          </div>
+          <p v-if="catalogueFailed" class="rounded-[8px] bg-[#FFBFBF] p-[1.2rem] font-[600] text-[#B42318]">The rule catalogue could not be loaded, so rules are listed without names under "Other rules". Reload to try again.</p>
+          <p v-else-if="plansStore.rulesLoading && !catalogue.length" class="italic text-slate-400">Loading rules...</p>
+          <DashboardPlanRulesEditor v-model:edits="ruleEdits" :catalogue="catalogue" :source="sourceRules" :errors="ruleErrorSplit.byCode" />
+          <p v-if="err('featureAccessRules') || err('limits.featureAccessRules')" class="text-[1.3rem] font-[600] text-[#B42318]">{{ err("featureAccessRules") || err("limits.featureAccessRules") }}</p>
+          <BillingErrorSummary :errors="ruleErrorSplit.rest.filter((e) => e.key !== 'featureAccessRules' && e.key !== 'limits.featureAccessRules')" title="These access levels were refused" :hint="LIMIT_HINT" />
+        </div>
+        <div class="space-y-[1rem] rounded-[8px] border border-slate-200 p-[1.4rem]">
+          <h5 class="font-[700] text-slate-900">API usage policy</h5>
+          <DashboardPlanRulesEditor
+            v-model:edits="policyEdits"
+            id-prefix="policy"
+            :catalogue="apiPolicyFields"
+            :source="sourcePolicy"
+            :errors="policyErrorSplit.byCode"
+            :headings="{ feature: 'Access', limit: 'Quotas and rates', area: 'Enforcement' }"
+            :searchable="false"
+            :mark-new="false"
+          />
+          <p v-if="err('apiUsagePolicy') || err('limits.apiUsagePolicy')" class="text-[1.3rem] font-[600] text-[#B42318]">{{ err("apiUsagePolicy") || err("limits.apiUsagePolicy") }}</p>
+          <BillingErrorSummary :errors="policyErrorSplit.rest.filter((e) => e.key !== 'apiUsagePolicy' && e.key !== 'limits.apiUsagePolicy')" title="These API policy entries were refused" :hint="LIMIT_HINT" />
+        </div>
       </template>
     </section>
 
