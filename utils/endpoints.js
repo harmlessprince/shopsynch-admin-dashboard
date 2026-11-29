@@ -176,6 +176,10 @@ export const endpoints = {
         telegram: {
             registerWebhook: "/v1/admin/telegram/webhook/register",
         },
+        customerTelegram: {
+            webhook: "/v1/admin/customer-telegram/webhook",
+            registerWebhook: "/v1/admin/customer-telegram/webhook/register",
+        },
         paymentGatewaySettings: {
             list: "/v1/admin/payment-gateway-settings",
             update: "/v1/admin/payment-gateway-settings/:country",
