@@ -333,6 +333,10 @@ export const endpoints = {
                 one: "/v1/admin/billing/version-moves/:moveId",
                 cancel: "/v1/admin/billing/version-moves/:moveId/cancel",
             },
+            entitlementsFollowing: {
+                preview: "/v1/admin/billing/entitlements-following/preview",
+                confirm: "/v1/admin/billing/entitlements-following",
+            },
             shadow: {
                 summary: "/v1/admin/billing/shadow/summary",
                 entries: "/v1/admin/billing/shadow/entries",
