@@ -63,3 +63,5 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+**Test cases:** manual QA test cases live in https://github.com/shopsynch/test-cases, not in this repo. See the "Test cases (QA)" section of `CLAUDE.md`.
