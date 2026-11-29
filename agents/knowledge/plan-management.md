@@ -57,3 +57,10 @@ Located on `pages/dashboard/billing/operations.vue`:
 ## Related Backend Notes & Skills
 - Backend Knowledge: `ecommerceapi/agents/knowledge/plans-and-gating.md`
 - Backend Gating Skill: `ecommerceapi/agents/skills/gate-by-plan/SKILL.md`
+
+### 5. Limits And Features For Locked Merchants
+
+- Plan Versions page (`/dashboard/billing/versions`), button "Limits and features" opens `EntitlementsFollowingDrawer`. Store `adminEntitlementsFollowing.store.js`, schema `schemas/entitlementsFollowing.schema.ts`, endpoints `admin.billing.entitlementsFollowing`.
+- Use it for merchants a version move skips (Founding, promos). Run the dry run, read each merchant's changes, then confirm with a reason. It never changes price and never removes a limit or feature. "Freeze at their pinned version" reverses it.
+- Backend rules: `ecommerceapi/agents/knowledge/plans-and-gating.md` ("Following the newest version").
+

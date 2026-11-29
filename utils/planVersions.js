@@ -38,3 +38,10 @@ export const displayValue = (value) => {
 
 // "usage_limits_x" style keys read better as words.
 export const humanizeKey = (key) => String(key).replace(/[_.-]+/g, " ").replace(/\b\w/, (c) => c.toUpperCase());
+
+// Entitlement following rows: what a change does to one merchant's limits and features.
+export const followingStatusMeta = {
+  WILL_CHANGE: { tone: "success", label: "Will change" },
+  UNCHANGED: { tone: "neutral", label: "Already set" },
+  SKIPPED: { tone: "warning", label: "Skipped" },
+};
