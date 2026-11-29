@@ -21,6 +21,12 @@ NUXT_PUBLIC_API_LIVE_BASE_URL=   # Base URL for live mode API
 NUXT_PUBLIC_API_ENV=             # Environment name (e.g. production)
 ```
 
+## Test cases (QA)
+
+Manual QA test cases do **not** live in this repo. They live in https://github.com/shopsynch/test-cases, where each test scenario is a GitHub issue that QA marks passed, needs-backend or needs-frontend.
+
+When you finish a feature, a new module or screen, or a bug fix that a person can see, write its test cases there before you call the work done. Read that repo's `AGENTS.md` first: `gh api -H "Accept: application/vnd.github.raw" repos/shopsynch/test-cases/contents/AGENTS.md` (or `gh repo clone shopsynch/test-cases`). It explains the scenario file, the script that creates the issues, and the status rules. Then add `Test cases: <tracking issue URL>` to your PR body. Do not add manual QA test cases to this repo's `docs/`. Never set `qa:passed` or close a QA issue; only QA does.
+
 ## Architecture
 
 ### Dual-Mode API (Test / Live)
