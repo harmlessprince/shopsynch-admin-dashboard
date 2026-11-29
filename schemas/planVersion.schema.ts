@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { planRulesSchema, planVersionApiPolicySchema } from './planRules.schema.ts';
 
 const reasonField = z
   .string({ required_error: 'A reason is required.' })
@@ -39,9 +40,9 @@ export const planVersionPriceSchema = z.object({
 
 export const planVersionLimitsSchema = z.object({
   featureEntitlements: z.array(z.string()).optional(),
-  featureAccessRules: z.record(z.string(), z.unknown()).optional(),
+  featureAccessRules: planRulesSchema.optional(),
   usageLimits: z.record(z.string(), z.unknown()).optional(),
-  apiUsagePolicy: z.record(z.string(), z.unknown()).optional(),
+  apiUsagePolicy: planVersionApiPolicySchema.optional(),
 });
 
 // Prices and limits are optional: on create an absent part copies the version new purchases use.
