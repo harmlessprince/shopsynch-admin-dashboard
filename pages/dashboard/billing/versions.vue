@@ -25,6 +25,7 @@ const planId = ref("");
 const versionDrawer = ref(false);
 const versionInitial = ref("");
 const moveDrawer = ref(false);
+const followingDrawer = ref(false);
 const moveTo = ref("");
 const detailDrawer = ref(false);
 const detailMove = ref(null);
@@ -110,6 +111,7 @@ onMounted(async () => {
             <div class="flex flex-wrap gap-[0.8rem]">
               <BaseButton size="sm" radius="8px" variant="outline" :loading="store.loading" @click="store.fetchPlan(planId)">Reload</BaseButton>
               <BaseButton size="sm" radius="8px" variant="outline" :disabled="versions.length < 2" @click="openMove()">Move merchants</BaseButton>
+              <BaseButton size="sm" radius="8px" variant="outline" @click="followingDrawer = true">Limits and features</BaseButton>
               <BaseButton size="sm" radius="8px" bold @click="openVersion('new')">New draft</BaseButton>
             </div>
           </div>
@@ -181,6 +183,7 @@ onMounted(async () => {
       :initial="versionInitial"
       @move="openMove"
     />
+    <DashboardEntitlementsFollowingDrawer v-model:open="followingDrawer" :plan-id="planId" :plan-name="planName" />
     <DashboardVersionMoveDrawer
       v-model:open="moveDrawer"
       :plan-id="planId"

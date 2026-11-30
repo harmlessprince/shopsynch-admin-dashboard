@@ -88,6 +88,13 @@ export const endpoints = {
             funnel: "/v1/admin/merchants/funnel",
             runFunnel: "/v1/admin/merchants/funnel/run",
             exportStalledCsv: "/v1/admin/merchants/funnel/stalled/export",
+            lifecycleOverview: "/v1/admin/merchants/lifecycle/overview",
+            lifecycleStores: "/v1/admin/merchants/lifecycle/stores",
+            lifecyclePreview: "/v1/admin/merchants/:tenantId/lifecycle/preview",
+            lifecycleSendTest: "/v1/admin/merchants/:tenantId/lifecycle/send-test",
+            lifecycleTestEnabled: "/v1/admin/merchants/:tenantId/lifecycle/test-enabled",
+            outreachFlags: "/v1/admin/merchants/outreach-flags",
+            outreachFlag: "/v1/admin/merchants/outreach-flags/:id",
             paymentSecrets: "/v1/admin/merchants/:tenantId/payment-secrets",
             sendReminder: "/v1/admin/merchants/:tenantId/send-reminder",
             reminderTemplates: "/v1/admin/communication-templates/active",
@@ -168,6 +175,10 @@ export const endpoints = {
         },
         telegram: {
             registerWebhook: "/v1/admin/telegram/webhook/register",
+        },
+        customerTelegram: {
+            webhook: "/v1/admin/customer-telegram/webhook",
+            registerWebhook: "/v1/admin/customer-telegram/webhook/register",
         },
         paymentGatewaySettings: {
             list: "/v1/admin/payment-gateway-settings",
@@ -321,6 +332,10 @@ export const endpoints = {
                 list: "/v1/admin/billing/version-moves",
                 one: "/v1/admin/billing/version-moves/:moveId",
                 cancel: "/v1/admin/billing/version-moves/:moveId/cancel",
+            },
+            entitlementsFollowing: {
+                preview: "/v1/admin/billing/entitlements-following/preview",
+                confirm: "/v1/admin/billing/entitlements-following",
             },
             shadow: {
                 summary: "/v1/admin/billing/shadow/summary",
