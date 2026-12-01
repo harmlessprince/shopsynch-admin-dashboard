@@ -226,6 +226,10 @@ export const endpoints = {
             update: "/v1/admin/feature-flags/:code",
             tenantOverride: "/v1/admin/feature-flags/:code/tenant-overrides",
         },
+        whatsappTemplates: {
+            list: "/v1/admin/whatsapp/templates",
+            create: "/v1/admin/whatsapp/templates",
+        },
         categories: {
             list: "/v1/admin/categories",
             create: "/v1/admin/categories",
