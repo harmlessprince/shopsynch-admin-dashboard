@@ -33,9 +33,9 @@ watch(
       currentPageTitle.value = "Inventory";
     } else if (newPath.includes("/dashboard/merchants/funnel")) {
       currentPageTitle.value = "Activation Funnel";
-    } else if (newPath.includes("/dashboard/merchants/outreach")) {
+    } else if (newPath.includes("/dashboard/lifecycle/outreach")) {
       currentPageTitle.value = "Outreach Queue";
-    } else if (newPath.includes("/dashboard/merchants/lifecycle")) {
+    } else if (newPath.includes("/dashboard/lifecycle")) {
       currentPageTitle.value = "Lifecycle Messaging";
     } else if (newPath.includes("/dashboard/merchants")) {
       currentPageTitle.value = "Merchants";
@@ -89,6 +89,14 @@ const dashboardSidebarMenu = [
     icon: "storefront",
     activeIcon: "storefront",
     link: "/dashboard/merchants",
+    comingSoon: false,
+  },
+  {
+    key: "lifecycle",
+    name: "Lifecycle",
+    icon: "mark_email_read",
+    activeIcon: "mark_email_read",
+    link: "/dashboard/lifecycle",
     comingSoon: false,
   },
   {

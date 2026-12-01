@@ -17,7 +17,7 @@ import {
 definePageMeta({
   layout: "dashboard",
   middleware: "auth-middleware",
-  name: "dashboard-merchants-outreach",
+  name: "dashboard-lifecycle-outreach",
 });
 
 useHead({ title: "Outreach Queue - ShopSynch" });
@@ -98,16 +98,11 @@ onMounted(fetchFlags);
 
 <template>
   <div class="space-y-[1.6rem] text-[1.4rem] text-dashboard_text_color pb-[4rem]">
+    <DashboardLifecycleTabs />
+
     <section class="rounded-[8px] bg-white p-[2rem] shadow-sm space-y-[1.6rem]">
       <div>
-        <NuxtLink
-          to="/dashboard/merchants"
-          class="inline-flex items-center gap-[0.5rem] text-[1.3rem] font-[700] text-primary hover:underline"
-        >
-          <span class="material-symbols-outlined text-[1.7rem]">arrow_back</span>
-          Back to Merchants
-        </NuxtLink>
-        <h1 class="mt-[0.4rem] text-[2.2rem] font-[700] text-[#000]">Outreach Queue</h1>
+        <h2 class="text-[2.2rem] font-[700] text-[#000]">Outreach Queue</h2>
         <p class="mt-[0.2rem] text-[1.3rem] text-slate-600">
           Merchants who need a person: a call or a demo. Open a row to see why we flagged them, then record what you did.
           A flag closes on its own when the merchant moves on.
