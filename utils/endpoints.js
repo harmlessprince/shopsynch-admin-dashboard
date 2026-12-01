@@ -194,6 +194,10 @@ export const endpoints = {
             list: "/v1/admin/webhooks/incoming",
         },
         auditLogs: "/v1/admin/audit-logs",
+        replication: {
+            resyncMerchants: "/v1/admin/replication/resync-merchants",
+            previewMerchants: "/v1/admin/replication/resync-merchants/preview",
+        },
         cache: {
             list: "/v1/admin/cache",
             clearAll: "/v1/admin/cache",
