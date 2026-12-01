@@ -23,11 +23,16 @@ export const useAdminReplicationStore = defineStore("adminReplicationStore", () 
         batchesTotal.value = 0;
     }
 
-    // Dry run. An empty list checks every store. Nothing is sent.
-    async function previewMerchants(payload) {
+    // Dry run. An empty list checks every store. Nothing is sent. keepResult keeps the last send on screen, for the
+    // check that follows it.
+    async function previewMerchants(payload = { tenantIds: [] }, { keepResult = false } = {}) {
         const body = previewMerchantResyncSchema.parse(payload);
         previewing.value = true;
-        clearOutcome();
+        if (keepResult) {
+            preview.value = null;
+        } else {
+            clearOutcome();
+        }
         try {
             const response = await post(endpoints.admin.replication.previewMerchants, body, { forceMode: "live" });
             preview.value = response?.data ?? null;

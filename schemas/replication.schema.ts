@@ -19,11 +19,6 @@ export const previewMerchantResyncSchema = z.object({
 
 export type ResyncMerchantsPayload = z.infer<typeof resyncMerchantsSchema>;
 
-// Store ids arrive pasted, split by commas, spaces or new lines.
-export function parseTenantIds(text: string): string[] {
-  return [...new Set(text.split(/[\s,]+/).map((id) => id.trim()).filter(Boolean))];
-}
-
 export function chunkTenantIds(tenantIds: string[], size: number = RESYNC_BATCH_SIZE): string[][] {
   const batches: string[][] = [];
   for (let start = 0; start < tenantIds.length; start += size) {
