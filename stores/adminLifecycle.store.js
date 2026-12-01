@@ -3,7 +3,13 @@ import { endpoints } from "~/utils/endpoints.js";
 import { useApiService } from "~/services/apiService.js";
 import { useToastStore } from "~/stores/toast.store.js";
 import { getPaginatedData } from "~/utils/helpers.js";
-import { sendTestEmailPayloadSchema, updateTestEnabledPayloadSchema } from "~/schemas/lifecycleSchema";
+import {
+    sendTestEmailPayloadSchema,
+    updateTestEnabledPayloadSchema,
+    createLifecycleTipPayloadSchema,
+    updateLifecycleTipPayloadSchema,
+    triggerLifecycleRunPayloadSchema,
+} from "~/schemas/lifecycleSchema";
 
 export const useAdminLifecycleStore = defineStore("adminLifecycleStore", () => {
     const { get, post, put } = useApiService();
@@ -109,7 +115,113 @@ export const useAdminLifecycleStore = defineStore("adminLifecycleStore", () => {
         }
     }
 
+    const tips = ref([]);
+    const tipsLoading = ref(false);
+    const tipsError = ref("");
+    const tipSaving = ref(false);
+    const triggers = ref([]);
+
+    // Every tip comes back in one list, with send volume and effectiveness on each. Stage and active are optional filters.
+    async function fetchTips(params = {}) {
+        tipsLoading.value = true;
+        tipsError.value = "";
+
+        try {
+            const response = await get(endpoints.admin.merchants.lifecycleTips, params, { forceMode: "live" });
+            tips.value = response?.data || [];
+        } catch (err) {
+            tipsError.value = "Unable to load the tips.";
+            throw err;
+        } finally {
+            tipsLoading.value = false;
+        }
+    }
+
+    // The trigger list is fixed in code, so it only needs loading once.
+    async function fetchTriggers() {
+        if (triggers.value.length) return;
+        const response = await get(endpoints.admin.merchants.lifecycleTriggers, {}, { forceMode: "live" });
+        triggers.value = response?.data || [];
+    }
+
+    async function createTip(values) {
+        const parsedPayload = createLifecycleTipPayloadSchema.parse(values);
+
+        tipSaving.value = true;
+        try {
+            const response = await post(endpoints.admin.merchants.lifecycleTips, parsedPayload, { forceMode: "live" });
+            if (response) toastStore.success("Tip created", "");
+            return response?.data;
+        } finally {
+            tipSaving.value = false;
+        }
+    }
+
+    // Saving bumps the tip's version on the backend. The key cannot change, so it is not part of the payload.
+    async function updateTip(tipId, values) {
+        const parsedPayload = updateLifecycleTipPayloadSchema.parse(values);
+        const url = endpoints.admin.merchants.lifecycleTip.replace(":id", tipId);
+
+        tipSaving.value = true;
+        try {
+            const response = await put(url, parsedPayload, { forceMode: "live" });
+            if (response) toastStore.success("Tip saved", "");
+            return response?.data;
+        } finally {
+            tipSaving.value = false;
+        }
+    }
+
+    const testStores = ref([]);
+    const testStoresLoading = ref(false);
+    const testStoresError = ref("");
+
+    async function fetchTestStores() {
+        testStoresLoading.value = true;
+        testStoresError.value = "";
+
+        try {
+            const response = await get(endpoints.admin.merchants.lifecycleTestStores, {}, { forceMode: "live" });
+            testStores.value = (response?.data || []).map((item) => ({ ...item, id: item.tenantId }));
+        } catch (err) {
+            testStoresError.value = "Unable to load the test stores.";
+            throw err;
+        } finally {
+            testStoresLoading.value = false;
+        }
+    }
+
+    const runLoading = ref(false);
+
+    // Runs the weekly job now. It follows the platform dry-run switch unless forceSend is true, which sends real emails.
+    async function triggerRun(values = {}) {
+        const parsedPayload = triggerLifecycleRunPayloadSchema.parse(values);
+
+        runLoading.value = true;
+        try {
+            const response = await post(endpoints.admin.merchants.lifecycleRun, parsedPayload, { forceMode: "live" });
+            return response?.data;
+        } finally {
+            runLoading.value = false;
+        }
+    }
+
     return {
+        tips,
+        tipsLoading,
+        tipsError,
+        tipSaving,
+        triggers,
+        fetchTips,
+        fetchTriggers,
+        createTip,
+        updateTip,
+        testStores,
+        testStoresLoading,
+        testStoresError,
+        fetchTestStores,
+        runLoading,
+        triggerRun,
         testActionLoading,
         previewEmail,
         sendTestEmail,

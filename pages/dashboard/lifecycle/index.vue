@@ -20,7 +20,7 @@ import {
 definePageMeta({
   layout: "dashboard",
   middleware: "auth-middleware",
-  name: "dashboard-merchants-lifecycle",
+  name: "dashboard-lifecycle",
 });
 
 useHead({ title: "Lifecycle Messaging - ShopSynch" });
@@ -118,23 +118,18 @@ onMounted(() => {
 
 <template>
   <div class="space-y-[1.6rem] text-[1.4rem] text-dashboard_text_color pb-[4rem]">
+    <DashboardLifecycleTabs />
+
     <section class="rounded-[8px] bg-white p-[2rem] shadow-sm space-y-[1.6rem]">
       <div class="flex flex-col gap-[1.2rem] lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <NuxtLink
-            to="/dashboard/merchants"
-            class="inline-flex items-center gap-[0.5rem] text-[1.3rem] font-[700] text-primary hover:underline"
-          >
-            <span class="material-symbols-outlined text-[1.7rem]">arrow_back</span>
-            Back to Merchants
-          </NuxtLink>
-          <h1 class="mt-[0.4rem] text-[2.2rem] font-[700] text-[#000]">Lifecycle Messaging</h1>
+          <h2 class="text-[2.2rem] font-[700] text-[#000]">Overview</h2>
           <p class="mt-[0.2rem] text-[1.3rem] text-slate-600">
             Where every active store is in its journey, and what we last sent it. Click a stage to see its stores.
           </p>
         </div>
         <NuxtLink
-          to="/dashboard/merchants/outreach"
+          to="/dashboard/lifecycle/outreach"
           class="rounded-[8px] border border-primary bg-primary/5 px-[1.4rem] py-[0.9rem] font-[700] text-primary flex items-center gap-2 hover:bg-primary/10 transition-colors w-fit"
         >
           <span class="material-symbols-outlined text-[1.8rem]">support_agent</span>
@@ -173,6 +168,8 @@ onMounted(() => {
             </p>
           </div>
         </div>
+
+        <DashboardLifecycleRunPanel :overview="overview" @finished="loadOverview(); loadStores()" />
 
         <!-- Which stores to look at -->
         <div class="flex flex-wrap items-center gap-[0.8rem]">
@@ -316,7 +313,7 @@ onMounted(() => {
 
         <template #cell(openFlag)="{ row }">
           <span v-if="!row.openFlag" class="text-slate-400">None</span>
-          <NuxtLink v-else to="/dashboard/merchants/outreach" class="block space-y-[0.3rem]" @click.stop>
+          <NuxtLink v-else to="/dashboard/lifecycle/outreach" class="block space-y-[0.3rem]" @click.stop>
             <span class="font-[700] text-slate-900">{{ outreachReasonLabels[row.openFlag.reason] || row.openFlag.reason }}</span>
             <span class="flex items-center gap-[0.5rem]">
               <span
