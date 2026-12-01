@@ -47,6 +47,8 @@ watch(
       currentPageTitle.value = "Settings";
     } else if (newPath.includes("/dashboard/cache")) {
       currentPageTitle.value = "Cache";
+    } else if (newPath.includes("/dashboard/replication")) {
+      currentPageTitle.value = "Test Mode Sync";
     } else if (newPath.includes("/dashboard/logistics")) {
       currentPageTitle.value = "Logistics";
     } else if (newPath.includes("/dashboard/feature-flags")) {
@@ -159,6 +161,14 @@ const dashboardSidebarMenu = [
     icon: "cached",
     activeIcon: "cached",
     link: "/dashboard/cache",
+    comingSoon: false,
+  },
+  {
+    key: "replication",
+    name: "Test Mode Sync",
+    icon: "sync_alt",
+    activeIcon: "sync_alt",
+    link: "/dashboard/replication",
     comingSoon: false,
   },
   {
