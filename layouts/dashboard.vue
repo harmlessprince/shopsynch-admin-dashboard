@@ -53,6 +53,8 @@ watch(
       currentPageTitle.value = "Logistics";
     } else if (newPath.includes("/dashboard/feature-flags")) {
       currentPageTitle.value = "Feature Flags";
+    } else if (newPath.includes("/dashboard/whatsapp-templates")) {
+      currentPageTitle.value = "WhatsApp Templates";
     } else if (newPath.includes("/dashboard/billing")) {
       currentPageTitle.value = "Billing";
     } else if (newPath.includes("/dashboard/affiliates")) {
@@ -193,6 +195,14 @@ const dashboardSidebarMenu = [
     icon: "flag",
     activeIcon: "flag",
     link: "/dashboard/feature-flags",
+    comingSoon: false,
+  },
+  {
+    key: "whatsapp-templates",
+    name: "WhatsApp Templates",
+    icon: "chat",
+    activeIcon: "chat",
+    link: "/dashboard/whatsapp-templates",
     comingSoon: false,
   },
   {
