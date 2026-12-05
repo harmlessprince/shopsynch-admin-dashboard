@@ -398,5 +398,12 @@ export const endpoints = {
             runDetail: "/v1/admin/schedulers/runs/:id",
             summary: "/v1/admin/schedulers/:schedulerName/summary",
         },
+        visualSearch: {
+            health: "/v1/admin/visual-search/health",
+            usage: "/v1/admin/visual-search/usage",
+            backfillTenant: "/v1/admin/visual-search/backfill/:tenantId",
+            backfillAll: "/v1/admin/visual-search/backfill/all",
+            processBackfill: "/v1/admin/visual-search/backfill/process",
+        },
     },
 }
