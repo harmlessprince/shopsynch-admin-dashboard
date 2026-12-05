@@ -18,23 +18,22 @@ const toastStore = useToastStore();
 const usageDays = ref(30);
 const selectedTenantId = ref("");
 const manualTenantId = ref("");
-const tenantFilter = ref("");
 const confirmAllOpen = ref(false);
 
 const effectiveTenantId = computed(() => {
   return (manualTenantId.value || selectedTenantId.value || "").trim();
 });
 
-const filteredTenants = computed(() => {
-  const q = tenantFilter.value.trim().toLowerCase();
-  if (!q) return store.tenants;
-  return store.tenants.filter((t) => {
-    const name = (t.businessTradingName || t.name || t.businessName || t.storeName || "").toLowerCase();
-    const slug = (t.slug || "").toLowerCase();
-    const id = (t.id || t.tenantId || "").toLowerCase();
-    return name.includes(q) || slug.includes(q) || id.includes(q);
-  });
-});
+const tenantOptions = computed(() =>
+  (store.tenants || []).map((t) => ({
+    label: tenantLabel(t),
+    value: t.id || t.tenantId,
+  })),
+);
+
+const handleTenantSearch = async (query) => {
+  await store.fetchTenants(query || "");
+};
 
 const cacheHitRate = computed(() => {
   const total = store.usage?.totalCalls || 0;
@@ -225,29 +224,18 @@ onMounted(async () => {
           <div class="mt-[2rem] space-y-[1.6rem]">
             <div>
               <label class="mb-[0.6rem] block text-[1.3rem] font-[600] text-slate-700">
-                Filter &amp; Select Store
+                Search &amp; Select Store
               </label>
-              <input
-                v-model="tenantFilter"
-                type="text"
-                placeholder="Filter stores by name, slug, or tenant ID..."
-                data-testid="vision-tenant-filter"
-                class="mb-[1rem] w-full rounded-[8px] border border-slate-200 px-[1.2rem] py-[0.9rem] text-[1.4rem] text-slate-900 focus:border-slate-500 focus:outline-none"
-              />
-              <select
+              <SearchableSelectInput
                 v-model="selectedTenantId"
+                :options="tenantOptions"
+                :remote-search="true"
+                :loading="store.loadingTenants"
+                placeholder="Select a store..."
+                search-placeholder="Search stores by name, slug, or code..."
                 data-testid="vision-tenant-select"
-                class="w-full rounded-[8px] border border-slate-200 bg-white px-[1.2rem] py-[0.9rem] text-[1.4rem] text-slate-900 focus:border-slate-500 focus:outline-none"
-              >
-                <option value="">— Select a store ({{ filteredTenants.length }} loaded) —</option>
-                <option
-                  v-for="tenant in filteredTenants"
-                  :key="tenant.id || tenant.tenantId"
-                  :value="tenant.id || tenant.tenantId"
-                >
-                  {{ tenantLabel(tenant) }}
-                </option>
-              </select>
+                @search="handleTenantSearch"
+              />
             </div>
 
             <div>

@@ -60,6 +60,16 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
         }
     }
 
+    async function searchMerchants(search = "", limit = 50) {
+        const params = { page: 0, limit };
+        if (search && search.trim()) {
+            params.search = search.trim();
+        }
+        const response = await get(endpoints.admin.merchants.list, params, { forceMode: "live" });
+        const data = response?.data;
+        return data?.items || data?.content || [];
+    }
+
     async function fetchMerchantDetail(tenantId) {
         detailLoading.value = true;
         error.value = "";
@@ -359,6 +369,7 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
         paginatedData,
         error,
         fetchMerchants,
+        searchMerchants,
         fetchMerchantDetail,
         updateMerchantStatus,
         enableMerchantInventory,

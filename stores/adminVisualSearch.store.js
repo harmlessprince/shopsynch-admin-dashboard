@@ -50,7 +50,7 @@ export const useAdminVisualSearchStore = defineStore("adminVisualSearchStore", (
       if (search && search.trim()) {
         params.search = search.trim();
       }
-      const response = await get(endpoints.admin.merchants.list, params);
+      const response = await get(endpoints.admin.merchants.list, params, { forceMode: "live" });
       const data = response?.data;
       const list = Array.isArray(data)
         ? data

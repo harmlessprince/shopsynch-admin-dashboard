@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 
 interface SelectOption {
   label: string
@@ -20,6 +20,8 @@ interface Props {
   allowCreate?: boolean
   customValue?: string
   createLabel?: string
+  remoteSearch?: boolean
+  loading?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -33,30 +35,44 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   allowCreate: false,
   customValue: '',
-  createLabel: 'Create'
+  createLabel: 'Create',
+  remoteSearch: false,
+  loading: false
 })
 
-const emit = defineEmits(['update:modelValue', 'update:customValue', 'create'])
+const emit = defineEmits(['update:modelValue', 'update:customValue', 'create', 'search'])
 
 const isOpen = ref(false)
 const searchQuery = ref('')
+const lastSelectedLabel = ref('')
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const containerRef = ref<HTMLElement | null>(null)
+let searchDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 const selectedOption = computed(() =>
   (props.options || []).find(o => o.value === props.modelValue)
 )
 
-const selectedLabel = computed(() =>
-  selectedOption.value?.label || props.customValue || ''
-)
+const selectedLabel = computed(() => {
+  if (!props.modelValue && props.modelValue !== 0) return props.customValue || ''
+  return selectedOption.value?.label || lastSelectedLabel.value || props.customValue || ''
+})
 
 const trimmedSearchQuery = computed(() => searchQuery.value.trim())
 
 const filteredOptions = computed(() => {
+  if (props.remoteSearch) return props.options || []
   const q = searchQuery.value.toLowerCase().trim()
   if (!q) return props.options || []
   return (props.options || []).filter(o => o.label.toLowerCase().includes(q))
+})
+
+watch(searchQuery, (val) => {
+  if (!isOpen.value || !props.remoteSearch) return
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    emit('search', val.trim())
+  }, 300)
 })
 
 const canCreateOption = computed(() =>
@@ -76,6 +92,7 @@ function closeDropdown() {
 }
 
 function selectOption(option: SelectOption) {
+  lastSelectedLabel.value = option.label
   emit('update:modelValue', option.value)
   if (props.allowCreate) emit('update:customValue', '')
   closeDropdown()
@@ -91,6 +108,7 @@ function createOption() {
 
 function clearSelection(e: MouseEvent) {
   e.stopPropagation()
+  lastSelectedLabel.value = ''
   emit('update:modelValue', '')
   if (props.allowCreate) emit('update:customValue', '')
   closeDropdown()
@@ -106,6 +124,7 @@ onMounted(() => {
   if (typeof document !== 'undefined') document.addEventListener('mousedown', handleClickOutside)
 })
 onUnmounted(() => {
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
   if (typeof document !== 'undefined') document.removeEventListener('mousedown', handleClickOutside)
 })
 </script>
@@ -210,7 +229,10 @@ onUnmounted(() => {
 
           <!-- Options list -->
           <ul id="searchable-select-options" role="listbox" class="max-h-[240px] overflow-y-auto py-[4px]">
-            <li v-if="filteredOptions.length === 0 && !canCreateOption" class="px-[12px] py-[8px] text-[14px] text-ink-muted text-center" role="option" aria-selected="false">
+            <li v-if="loading" class="px-[12px] py-[8px] text-[14px] text-ink-muted text-center" role="option" aria-selected="false">
+              Searching...
+            </li>
+            <li v-else-if="filteredOptions.length === 0 && !canCreateOption" class="px-[12px] py-[8px] text-[14px] text-ink-muted text-center" role="option" aria-selected="false">
               No results for "{{ searchQuery }}"
             </li>
             <li
