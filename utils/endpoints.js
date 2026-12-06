@@ -401,7 +401,11 @@ export const endpoints = {
         visualSearch: {
             health: "/v1/admin/visual-search/health",
             usage: "/v1/admin/visual-search/usage",
+            coverage: "/v1/admin/visual-search/coverage",
+            products: "/v1/admin/visual-search/products",
+            productDetail: "/v1/admin/visual-search/products/:tenantId/:productId",
             backfillTenant: "/v1/admin/visual-search/backfill/:tenantId",
+            backfillProduct: "/v1/admin/visual-search/backfill/:tenantId/products/:productId",
             backfillAll: "/v1/admin/visual-search/backfill/all",
             processBackfill: "/v1/admin/visual-search/backfill/process",
         },
