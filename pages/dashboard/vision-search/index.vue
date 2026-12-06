@@ -825,6 +825,40 @@ onMounted(async () => {
                 </div>
               </div>
 
+              <!-- Indexing Error / Warning Banner -->
+              <div
+                v-if="store.selectedProductDetail.lastError"
+                data-testid="vision-product-detail-error"
+                class="rounded-[10px] border p-[1.6rem]"
+                :class="store.selectedProductDetail.status === 'FAILED'
+                  ? 'border-rose-200 bg-rose-50 text-rose-900'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'"
+              >
+                <div class="flex items-center justify-between gap-[1rem]">
+                  <div class="flex items-center gap-[0.6rem] text-[1.4rem] font-[700]">
+                    <span class="material-symbols-outlined text-[1.8rem]">
+                      {{ store.selectedProductDetail.status === 'FAILED' ? 'error' : 'warning' }}
+                    </span>
+                    <span>{{ store.selectedProductDetail.status === 'FAILED' ? 'Indexing Error' : 'Image Indexing Warning' }}</span>
+                  </div>
+                  <span
+                    v-if="store.selectedProductDetail.retryCount"
+                    class="rounded-full bg-white/80 px-[0.9rem] py-[0.2rem] text-[1.1rem] font-[600]"
+                  >
+                    Retries: {{ store.selectedProductDetail.retryCount }}
+                  </span>
+                </div>
+                <p class="mt-[0.8rem] whitespace-pre-wrap break-words font-mono text-[1.2rem] leading-relaxed">
+                  {{ store.selectedProductDetail.lastError }}
+                </p>
+                <p
+                  v-if="store.selectedProductDetail.primaryImageUrl"
+                  class="mt-[0.8rem] break-all text-[1.1rem] opacity-80"
+                >
+                  Image URL: <span class="font-mono">{{ store.selectedProductDetail.primaryImageUrl }}</span>
+                </p>
+              </div>
+
               <!-- Extracted Visual Profile -->
               <div class="rounded-[10px] border border-slate-200 p-[1.8rem]">
                 <h4 class="text-[1.5rem] font-[700] text-slate-900">Extracted Image Properties</h4>
