@@ -20,6 +20,7 @@ const selectedTenantId = ref("");
 const manualTenantId = ref("");
 const singleProductId = ref("");
 const confirmAllOpen = ref(false);
+const confirmReenqueueTarget = ref(null);
 
 // Product index explorer filters
 const statusFilter = ref("");
@@ -118,6 +119,21 @@ const handleSingleProductEnqueue = async (tenantId = effectiveTenantId.value, pr
     }
     await Promise.all([store.fetchCoverage(effectiveTenantId.value), loadProducts(currentPage.value)]);
   }
+};
+
+const requestReenqueueConfirm = (tenantId, productId, productName = "") => {
+  if (!tenantId || !productId) {
+    toastStore.error("Select a store and enter a product ID to enqueue.");
+    return;
+  }
+  confirmReenqueueTarget.value = { tenantId, productId, productName };
+};
+
+const confirmSingleProductEnqueue = async () => {
+  const target = confirmReenqueueTarget.value;
+  if (!target) return;
+  confirmReenqueueTarget.value = null;
+  await handleSingleProductEnqueue(target.tenantId, target.productId);
 };
 
 const handleAllBackfill = async () => {
@@ -700,7 +716,7 @@ onMounted(async () => {
                       type="button"
                       class="rounded-[6px] border border-slate-200 bg-white px-[1rem] py-[0.5rem] text-[1.2rem] font-[600] text-slate-700 hover:bg-slate-100"
                       :disabled="store.runningBackfill"
-                      @click="handleSingleProductEnqueue(row.tenantId, row.productId)"
+                      @click="requestReenqueueConfirm(row.tenantId, row.productId, row.productName)"
                     >
                       Re-enqueue
                     </button>
@@ -801,7 +817,7 @@ onMounted(async () => {
                     type="button"
                     class="inline-flex items-center gap-[0.5rem] rounded-[8px] bg-slate-900 px-[1.4rem] py-[0.7rem] text-[1.2rem] font-[600] text-white hover:bg-slate-800"
                     :disabled="store.runningBackfill"
-                    @click="handleSingleProductEnqueue(store.selectedProductDetail.tenantId, store.selectedProductDetail.productId)"
+                    @click="requestReenqueueConfirm(store.selectedProductDetail.tenantId, store.selectedProductDetail.productId, store.selectedProductDetail.productName)"
                   >
                     <span class="material-symbols-outlined text-[1.6rem]">refresh</span>
                     Re-enqueue This Product
@@ -918,6 +934,39 @@ onMounted(async () => {
                 </p>
               </div>
             </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confirm Single-Product Re-enqueue Modal -->
+      <div
+        v-if="confirmReenqueueTarget"
+        class="fixed inset-0 z-[120] flex items-center justify-center bg-black/40 p-[1.6rem]"
+        data-testid="vision-confirm-reenqueue-modal"
+      >
+        <div class="w-full max-w-[44rem] rounded-[12px] bg-white p-[2.4rem] shadow-xl">
+          <h3 class="text-[1.8rem] font-[700] text-slate-900">Re-enqueue Product for Indexing?</h3>
+          <p class="mt-[0.8rem] text-[1.4rem] text-slate-600">
+            This will reset
+            <strong>{{ confirmReenqueueTarget.productName || confirmReenqueueTarget.productId }}</strong>
+            (<code>{{ confirmReenqueueTarget.productId }}</code>) to <strong>PENDING</strong> and queue it for fresh Gemma vision and search embedding processing.
+          </p>
+          <div class="mt-[2rem] flex justify-end gap-[1rem]">
+            <button
+              type="button"
+              class="rounded-[8px] border border-slate-200 px-[1.4rem] py-[0.8rem] text-[1.3rem] font-[600] text-slate-700 hover:bg-slate-50"
+              @click="confirmReenqueueTarget = null"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              data-testid="vision-confirm-reenqueue-btn"
+              class="rounded-[8px] bg-slate-900 px-[1.6rem] py-[0.8rem] text-[1.3rem] font-[600] text-white hover:bg-slate-800"
+              @click="confirmSingleProductEnqueue"
+            >
+              Confirm Re-enqueue
+            </button>
           </div>
         </div>
       </div>
