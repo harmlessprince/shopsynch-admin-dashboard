@@ -194,6 +194,20 @@ const tenantLabel = (t) => {
   return `${name}${slug}`;
 };
 
+const formatDateTime = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+};
+
 // Re-scope coverage & product table whenever selected tenant changes
 watch(effectiveTenantId, async (tid) => {
   await Promise.all([store.fetchCoverage(tid), loadProducts(0)]);
@@ -851,12 +865,15 @@ onMounted(async () => {
                 <p class="mt-[0.8rem] whitespace-pre-wrap break-words font-mono text-[1.2rem] leading-relaxed">
                   {{ store.selectedProductDetail.lastError }}
                 </p>
-                <p
-                  v-if="store.selectedProductDetail.primaryImageUrl"
-                  class="mt-[0.8rem] break-all text-[1.1rem] opacity-80"
-                >
-                  Image URL: <span class="font-mono">{{ store.selectedProductDetail.primaryImageUrl }}</span>
-                </p>
+                <div class="mt-[0.8rem] flex flex-wrap items-center gap-x-[1.6rem] gap-y-[0.4rem] text-[1.1rem] opacity-80">
+                  <span v-if="store.selectedProductDetail.lastRetryAt || store.selectedProductDetail.updatedAt">
+                    Last retry:
+                    <strong class="font-[600]">{{ formatDateTime(store.selectedProductDetail.lastRetryAt || store.selectedProductDetail.updatedAt) }}</strong>
+                  </span>
+                  <span v-if="store.selectedProductDetail.primaryImageUrl" class="break-all">
+                    Image URL: <span class="font-mono">{{ store.selectedProductDetail.primaryImageUrl }}</span>
+                  </span>
+                </div>
               </div>
 
               <!-- Extracted Visual Profile -->
