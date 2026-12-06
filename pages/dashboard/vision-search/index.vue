@@ -194,6 +194,20 @@ const tenantLabel = (t) => {
   return `${name}${slug}`;
 };
 
+const formatDateTime = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+};
+
 // Re-scope coverage & product table whenever selected tenant changes
 watch(effectiveTenantId, async (tid) => {
   await Promise.all([store.fetchCoverage(tid), loadProducts(0)]);
@@ -822,6 +836,43 @@ onMounted(async () => {
                     <span class="material-symbols-outlined text-[1.6rem]">refresh</span>
                     Re-enqueue This Product
                   </button>
+                </div>
+              </div>
+
+              <!-- Indexing Error / Warning Banner -->
+              <div
+                v-if="store.selectedProductDetail.lastError"
+                data-testid="vision-product-detail-error"
+                class="rounded-[10px] border p-[1.6rem]"
+                :class="store.selectedProductDetail.status === 'FAILED'
+                  ? 'border-rose-200 bg-rose-50 text-rose-900'
+                  : 'border-amber-200 bg-amber-50 text-amber-900'"
+              >
+                <div class="flex items-center justify-between gap-[1rem]">
+                  <div class="flex items-center gap-[0.6rem] text-[1.4rem] font-[700]">
+                    <span class="material-symbols-outlined text-[1.8rem]">
+                      {{ store.selectedProductDetail.status === 'FAILED' ? 'error' : 'warning' }}
+                    </span>
+                    <span>{{ store.selectedProductDetail.status === 'FAILED' ? 'Indexing Error' : 'Image Indexing Warning' }}</span>
+                  </div>
+                  <span
+                    v-if="store.selectedProductDetail.retryCount"
+                    class="rounded-full bg-white/80 px-[0.9rem] py-[0.2rem] text-[1.1rem] font-[600]"
+                  >
+                    Retries: {{ store.selectedProductDetail.retryCount }}
+                  </span>
+                </div>
+                <p class="mt-[0.8rem] whitespace-pre-wrap break-words font-mono text-[1.2rem] leading-relaxed">
+                  {{ store.selectedProductDetail.lastError }}
+                </p>
+                <div class="mt-[0.8rem] flex flex-wrap items-center gap-x-[1.6rem] gap-y-[0.4rem] text-[1.1rem] opacity-80">
+                  <span v-if="store.selectedProductDetail.lastRetryAt || store.selectedProductDetail.updatedAt">
+                    Last retry:
+                    <strong class="font-[600]">{{ formatDateTime(store.selectedProductDetail.lastRetryAt || store.selectedProductDetail.updatedAt) }}</strong>
+                  </span>
+                  <span v-if="store.selectedProductDetail.primaryImageUrl" class="break-all">
+                    Image URL: <span class="font-mono">{{ store.selectedProductDetail.primaryImageUrl }}</span>
+                  </span>
                 </div>
               </div>
 
