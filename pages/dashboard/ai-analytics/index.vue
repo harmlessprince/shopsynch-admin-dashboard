@@ -53,9 +53,15 @@ const eventSize = ref(20);
 
 const channelOptions = [
   { label: "All Channels", value: "" },
-  { label: "Dashboard", value: "DASHBOARD" },
+  { label: "Merchant Dashboard", value: "DASHBOARD" },
   { label: "Telegram", value: "TELEGRAM" },
+  { label: "Telegram (Customer)", value: "TELEGRAM_CUSTOMER" },
   { label: "WhatsApp", value: "WHATSAPP" },
+  { label: "WhatsApp (Customer)", value: "WHATSAPP_CUSTOMER" },
+  { label: "Instagram", value: "INSTAGRAM" },
+  { label: "Instagram (Customer)", value: "INSTAGRAM_CUSTOMER" },
+  { label: "MCP", value: "MCP" },
+  { label: "Background Indexer", value: "BACKGROUND_INDEXER" },
 ];
 
 const providerOptions = [
@@ -63,6 +69,7 @@ const providerOptions = [
   { label: "DeepSeek", value: "deepseek" },
   { label: "OpenAI", value: "openai" },
   { label: "NVIDIA", value: "nvidia" },
+  { label: "Ollama (Local)", value: "ollama" },
 ];
 
 const statusOptions = [
@@ -85,17 +92,33 @@ function formatTokens(num) {
 
 function getChannelBadge(channel) {
   const norm = (channel || "").toUpperCase().trim();
-  if (norm === "TELEGRAM") {
+  if (norm === "BACKGROUND_INDEXER") {
     return {
-      label: "Telegram",
+      label: "Background Indexer",
+      class: "bg-amber-50 text-amber-700 border-amber-200",
+      icon: "image_search",
+      barClass: "bg-amber-500",
+    };
+  }
+  if (norm === "INSTAGRAM" || norm === "INSTAGRAM_CUSTOMER") {
+    return {
+      label: norm === "INSTAGRAM_CUSTOMER" ? "Instagram (Customer)" : "Instagram",
+      class: "bg-pink-50 text-pink-700 border-pink-200",
+      icon: "photo_camera",
+      barClass: "bg-pink-500",
+    };
+  }
+  if (norm === "TELEGRAM" || norm === "TELEGRAM_CUSTOMER") {
+    return {
+      label: norm === "TELEGRAM_CUSTOMER" ? "Telegram (Customer)" : "Telegram",
       class: "bg-sky-50 text-sky-700 border-sky-200",
       icon: "send",
       barClass: "bg-sky-500",
     };
   }
-  if (norm === "WHATSAPP") {
+  if (norm === "WHATSAPP" || norm === "WHATSAPP_CUSTOMER") {
     return {
-      label: "WhatsApp",
+      label: norm === "WHATSAPP_CUSTOMER" ? "WhatsApp (Customer)" : "WhatsApp",
       class: "bg-emerald-50 text-emerald-700 border-emerald-200",
       icon: "chat",
       barClass: "bg-emerald-500",
@@ -398,8 +421,8 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- Top KPI Cards Grid (5 core business metrics) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-[1.6rem]">
+    <!-- Top KPI Cards Grid (6 core business metrics) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-[1.6rem]">
       <!-- 1. Total Estimated Cost -->
       <div class="bg-white rounded-xl p-[2rem] border border-slate-200 shadow-sm hover:border-slate-300 transition-all">
         <div class="flex items-center justify-between text-slate-500 mb-[1.2rem]">
@@ -416,6 +439,25 @@ onMounted(() => {
         </p>
         <span class="text-[1.2rem] text-slate-400 block mt-[0.4rem]">
           Avg ${{ aiAnalyticsStore.overview?.avgCostPerQuestionUsd?.toFixed(4) }}/question
+        </span>
+      </div>
+
+      <!-- 2. Estimated Savings (Free / Local Models) -->
+      <div class="bg-white rounded-xl p-[2rem] border border-emerald-200 shadow-sm hover:border-emerald-300 transition-all">
+        <div class="flex items-center justify-between text-slate-500 mb-[1.2rem]">
+          <span class="text-[1.3rem] font-[700] uppercase tracking-wider text-emerald-700">Est. Savings</span>
+          <div class="w-[3.6rem] h-[3.6rem] rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <span class="material-symbols-outlined text-[2rem]">savings</span>
+          </div>
+        </div>
+        <p class="text-[2.6rem] font-[700] text-emerald-700 leading-tight">
+          ${{ aiAnalyticsStore.overview?.totalSavingsUsd?.toFixed(2) || "0.00" }}
+        </p>
+        <p class="text-[1.4rem] font-[600] text-emerald-600 mt-[0.4rem]">
+          {{ formatToMoney(aiAnalyticsStore.overview?.totalSavingsNgn || 0) }}
+        </p>
+        <span class="text-[1.2rem] text-slate-400 block mt-[0.4rem]">
+          Free models at median paid rate
         </span>
       </div>
 
@@ -592,7 +634,15 @@ onMounted(() => {
                       {{ ((prov.totalTokens / totalProviderTokens) * 100).toFixed(0) }}% vol
                     </span>
                   </div>
-                  <span class="text-[1.5rem] font-[700] text-slate-900">${{ prov.costUsd?.toFixed(2) }}</span>
+                  <div class="flex items-center gap-[0.8rem]">
+                    <span
+                      v-if="prov.savingsUsd > 0"
+                      class="px-[0.7rem] py-[0.2rem] rounded text-[1.1rem] font-[600] bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    >
+                      Saved ${{ prov.savingsUsd?.toFixed(2) }}
+                    </span>
+                    <span class="text-[1.5rem] font-[700] text-slate-900">${{ prov.costUsd?.toFixed(2) }}</span>
+                  </div>
                 </div>
 
                 <div class="flex items-center justify-between text-[1.3rem] text-slate-500">
@@ -610,9 +660,9 @@ onMounted(() => {
             </div>
           </div>
 
-          <!-- Model list snippet -->
+          <!-- Model list snippet (with cost, savings, and avg response time) -->
           <div class="mt-[1.6rem] pt-[1.6rem] border-t border-slate-100 text-[1.3rem] text-slate-500">
-            <span class="font-[700] text-slate-700 block mb-[0.6rem]">Top Models:</span>
+            <span class="font-[700] text-slate-700 block mb-[0.6rem]">Model Performance (Cost · Savings · Avg Latency):</span>
             <div class="flex flex-wrap gap-[0.6rem]">
               <span
                 v-for="m in aiAnalyticsStore.modelBreakdown"
@@ -620,6 +670,8 @@ onMounted(() => {
                 class="px-[1rem] py-[0.4rem] rounded-md bg-slate-100 text-slate-700 text-[1.2rem] font-mono font-[600]"
               >
                 {{ m.key }}: ${{ m.costUsd?.toFixed(2) }}
+                <span v-if="m.savingsUsd > 0" class="text-emerald-700"> (saved ${{ m.savingsUsd?.toFixed(2) }})</span>
+                · {{ m.avgLatencyMillis ?? 0 }}ms
               </span>
             </div>
           </div>
@@ -631,7 +683,7 @@ onMounted(() => {
             <div class="flex items-center justify-between mb-[1.6rem]">
               <div>
                 <h3 class="text-[1.8rem] font-[700] text-slate-900">Channel Distribution</h3>
-                <p class="text-[1.3rem] text-slate-500 mt-[0.2rem]">Where merchants talk to their assistant</p>
+                <p class="text-[1.3rem] text-slate-500 mt-[0.2rem]">Where AI is used across dashboard, chat channels, and background jobs</p>
               </div>
               <span class="material-symbols-outlined text-slate-400 text-[2.4rem]">devices</span>
             </div>

@@ -38,21 +38,46 @@ const filters = reactive({
   limit: 50,
 });
 
+const searchedMerchants = ref(null);
+const merchantSearchLoading = ref(false);
+
 const merchantMap = computed(() => {
   const map = {};
   for (const m of merchantsStore.merchants || []) {
     map[m.id] = m;
   }
+  for (const m of searchedMerchants.value || []) {
+    map[m.id] = m;
+  }
   return map;
 });
 
-const merchantOptions = computed(() => [
-  { label: "All Merchants", value: "" },
-  ...(merchantsStore.merchants || []).map((m) => ({
-    label: `${m.businessTradingName || m.name || "Untitled"} (${m.code || m.id.substring(0, 8)})`,
-    value: m.id,
-  })),
-]);
+const merchantOptions = computed(() => {
+  const source = searchedMerchants.value !== null ? searchedMerchants.value : (merchantsStore.merchants || []);
+  return [
+    { label: "All Merchants", value: "" },
+    ...source.map((m) => ({
+      label: `${m.businessTradingName || m.name || "Untitled"} (${m.code || m.slug || m.id.substring(0, 8)})`,
+      value: m.id,
+    })),
+  ];
+});
+
+async function handleMerchantSearch(query) {
+  const q = (query || "").trim();
+  if (!q) {
+    searchedMerchants.value = null;
+    return;
+  }
+  merchantSearchLoading.value = true;
+  try {
+    searchedMerchants.value = await merchantsStore.searchMerchants(q, 50);
+  } catch {
+    // Keep existing options if remote search fails
+  } finally {
+    merchantSearchLoading.value = false;
+  }
+}
 
 const categoryOptions = computed(() => [
   { label: "All Categories", value: "" },
@@ -321,8 +346,11 @@ onMounted(async () => {
           <SearchableSelectInput
             v-model="filters.tenantId"
             :options="merchantOptions"
+            :remote-search="true"
+            :loading="merchantSearchLoading"
             placeholder="All Merchants"
-            search-placeholder="Search merchants..."
+            search-placeholder="Search merchants by name, slug, or code..."
+            @search="handleMerchantSearch"
           />
         </div>
 
