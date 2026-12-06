@@ -69,6 +69,8 @@ watch(
       currentPageTitle.value = "Payment Gateways";
     } else if (newPath.includes("/dashboard/ai-analytics")) {
       currentPageTitle.value = "AI & Assistant Analytics";
+    } else if (newPath.includes("/dashboard/vision-search")) {
+      currentPageTitle.value = "Vision Model";
     } else if (newPath.includes("/dashboard/analytics")) {
       currentPageTitle.value = "Analytics";
     }
@@ -259,6 +261,14 @@ const dashboardSidebarMenu = [
     icon: "smart_toy",
     activeIcon: "smart_toy",
     link: "/dashboard/ai-analytics",
+    comingSoon: false,
+  },
+  {
+    key: "vision-search",
+    name: "Vision Model",
+    icon: "image_search",
+    activeIcon: "image_search",
+    link: "/dashboard/vision-search",
     comingSoon: false,
   },
 ];
