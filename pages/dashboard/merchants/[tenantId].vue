@@ -24,6 +24,7 @@ const vfm = useVfm();
 const statusToggleLoading = ref(false);
 const classificationUpdating = ref(false);
 const inventoryEnabling = ref(false);
+const generatingSubaccount = ref(false);
 
 const m = computed(() => store.merchant);
 
@@ -168,6 +169,18 @@ async function toggleStatus() {
     logger.error("Failed to toggle merchant status", err);
   } finally {
     statusToggleLoading.value = false;
+  }
+}
+
+async function handleGenerateLiveSubaccount(gateway = "PAYSTACK") {
+  generatingSubaccount.value = true;
+  try {
+    await store.generateLiveSubaccount(route.params.tenantId, { gateway });
+    await store.fetchBankAccounts(route.params.tenantId);
+  } catch (err) {
+    logger.error("Failed to generate live subaccount", err);
+  } finally {
+    generatingSubaccount.value = false;
   }
 }
 
@@ -1040,14 +1053,31 @@ async function checkRetiredPlanEvent() {
             <span class="material-symbols-outlined text-primary">account_balance_wallet</span>
             <h2 class="text-[1.6rem] font-[700] text-[#000]">Settlement Bank Accounts</h2>
           </div>
-          <button
-            type="button"
-            class="inline-flex items-center gap-[0.4rem] rounded-[8px] bg-primary px-[1.4rem] py-[0.6rem] text-[1.3rem] font-[700] text-white transition-colors hover:bg-primary/90 cursor-pointer"
-            @click="vfm.open('addBankAccountModal')"
-          >
-            <span class="material-symbols-outlined text-[1.6rem]">add</span>
-            Add Bank Account
-          </button>
+          <div class="flex flex-wrap items-center gap-[0.8rem]">
+            <button
+              v-if="store.bankAccounts.length"
+              type="button"
+              :disabled="generatingSubaccount"
+              class="inline-flex items-center gap-[0.4rem] rounded-[8px] border border-emerald-600 bg-emerald-50 px-[1.4rem] py-[0.6rem] text-[1.3rem] font-[700] text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+              @click="handleGenerateLiveSubaccount('PAYSTACK')"
+            >
+              <span
+                class="material-symbols-outlined text-[1.6rem]"
+                :class="{ 'animate-spin': generatingSubaccount }"
+              >
+                {{ generatingSubaccount ? "progress_activity" : "sync_lock" }}
+              </span>
+              {{ generatingSubaccount ? "Generating..." : "Generate Live Subaccount" }}
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-[0.4rem] rounded-[8px] bg-primary px-[1.4rem] py-[0.6rem] text-[1.3rem] font-[700] text-white transition-colors hover:bg-primary/90 cursor-pointer"
+              @click="vfm.open('addBankAccountModal')"
+            >
+              <span class="material-symbols-outlined text-[1.6rem]">add</span>
+              Add Bank Account
+            </button>
+          </div>
         </div>
         <div class="p-[1.6rem]">
           <div v-if="store.bankAccountsLoading" class="flex items-center justify-center py-[2rem] text-[#616161]">
@@ -1058,7 +1088,7 @@ async function checkRetiredPlanEvent() {
             <div
               v-for="account in store.bankAccounts"
               :key="account.id || account.accountNumber"
-              class="grid grid-cols-1 sm:grid-cols-4 items-center gap-[1.2rem] rounded-[8px] border border-slate-100 p-[1.4rem]"
+              class="grid grid-cols-1 sm:grid-cols-5 items-center gap-[1.2rem] rounded-[8px] border border-slate-100 p-[1.4rem]"
             >
               <div>
                 <p class="text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Bank</p>
@@ -1072,9 +1102,18 @@ async function checkRetiredPlanEvent() {
                 <p class="text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Account Name</p>
                 <p class="mt-[0.4rem] font-[600] text-[#000]">{{ account.accountName || "—" }}</p>
               </div>
+              <div>
+                <p class="text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Live Subaccount</p>
+                <p class="mt-[0.4rem] font-mono text-[1.2rem] font-[600] text-[#000]">
+                  {{ account.paystackSubaccountCode || "Not generated" }}
+                </p>
+                <p v-if="account.monnifySubaccountCode" class="mt-[0.2rem] font-mono text-[1.1rem] text-[#616161]">
+                  Monnify: {{ account.monnifySubaccountCode }}
+                </p>
+              </div>
               <div class="flex items-center justify-end sm:justify-start">
                 <span
-                  v-if="account.primary"
+                  v-if="account.primary || account.isPrimary"
                   class="rounded-full bg-emerald-100 px-[1rem] py-[0.2rem] text-[1.2rem] font-[700] text-emerald-800"
                 >
                   Primary
