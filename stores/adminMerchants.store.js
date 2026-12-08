@@ -3,6 +3,7 @@ import { endpoints } from "~/utils/endpoints.js";
 import { useApiService } from "~/services/apiService.js";
 import { useToastStore } from "~/stores/toast.store.js";
 import { getPaginatedData } from "~/utils/helpers.js";
+import { generateLiveSubaccountPayloadSchema } from "~/schemas/merchantSchema.ts";
 
 export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
     const { get, post, patch } = useApiService();
@@ -213,6 +214,16 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
         return response;
     }
 
+    async function generateLiveSubaccount(tenantId, payload = { gateway: "PAYSTACK" }) {
+        const parsed = generateLiveSubaccountPayloadSchema.parse(payload);
+        const url = endpoints.admin.merchants.generateLiveSubaccount.replace(":tenantId", tenantId);
+        const response = await post(url, parsed, { forceMode: "live" });
+        if (response) {
+            toastStore.success(response.message || "Live subaccount generated successfully", "");
+        }
+        return response;
+    }
+
     async function fetchBanks() {
         if (banks.value.length > 0) return banks.value;
         banksLoading.value = true;
@@ -389,6 +400,7 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
         updateOwnerKyc,
         fetchBankAccounts,
         addBankAccount,
+        generateLiveSubaccount,
         fetchBanks,
         fetchStoreSettings,
         updateStoreSettings,
