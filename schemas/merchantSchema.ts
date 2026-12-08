@@ -15,3 +15,7 @@ export const registerMerchantSchema = toTypedSchema(
             .min(1, { message: 'Business / store name is required' }),
     })
 );
+
+export const generateLiveSubaccountPayloadSchema = zod.object({
+    gateway: zod.enum(['PAYSTACK', 'MONNIFY']).default('PAYSTACK'),
+});
