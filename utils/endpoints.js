@@ -178,6 +178,9 @@ export const endpoints = {
             updateValue: "/v1/admin/settings/:key/value",
             delete: "/v1/admin/settings/:key",
         },
+        whatsappWallets: {
+            grantCredits: "/v1/admin/whatsapp-wallets/:tenantId/credits",
+        },
         telegram: {
             registerWebhook: "/v1/admin/telegram/webhook/register",
         },

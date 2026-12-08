@@ -20,6 +20,31 @@ const dayList = (label: string) =>
       message: `${label} must be whole days of 1 or more, separated by commas, such as 1,3,7`,
     });
 
+// The storefront search vocabulary. The backend ignores a saved vocabulary it cannot use and falls back to its
+// built-in default, so these rules mirror StorefrontSearchVocabulary.fromSettingValue and stop a bad one being saved.
+const storefrontSearchVocabulary = z
+  .object({
+    typoCorrectionTargets: z.array(
+      z.string().regex(/^[a-z]{5,}$/, "Each typo target must be 5 or more lowercase letters, such as ankara"),
+    ),
+    relatedTermsByPhrase: z.record(
+      z
+        .string()
+        .regex(/^[a-z0-9]+( [a-z0-9]+)*$/, "Each phrase must be lowercase words separated by single spaces"),
+      z.array(z.string().trim().min(1, "A related term cannot be empty")).min(1, "Each phrase needs at least one related term"),
+    ),
+  })
+  .superRefine((vocabulary, context) => {
+    for (const [phrase, relatedTerms] of Object.entries(vocabulary.relatedTermsByPhrase)) {
+      if (relatedTerms.some((relatedTerm) => relatedTerm.trim().toLowerCase() === phrase)) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `"${phrase}" cannot list itself as a related term`,
+        });
+      }
+    }
+  });
+
 export type PlatformSettingRule = { schema: z.ZodTypeAny; hint: string };
 
 export const platformSettingRules: Record<string, PlatformSettingRule> = {
@@ -50,6 +75,10 @@ export const platformSettingRules: Record<string, PlatformSettingRule> = {
   apiOverageStuckAttemptMinutes: {
     schema: wholeNumber("The wait", 1),
     hint: "Whole minutes, at least 1.",
+  },
+  storefrontSearchVocabulary: {
+    schema: storefrontSearchVocabulary,
+    hint: "relatedTermsByPhrase: a phrase shoppers type (lowercase, single spaces) and the related terms added to their search. typoCorrectionTargets: distinctive local words (5+ lowercase letters) that one-letter typos are corrected toward. Delete the setting to restore the built-in default.",
   },
   apiOverageMaxCollectionErrors: {
     schema: wholeNumber("The limit", 1),
