@@ -1289,6 +1289,8 @@ async function checkRetiredPlanEvent() {
       </div>
 
       <DashboardMerchantCapacityAddOns :tenant-id="route.params.tenantId" />
+
+      <DashboardMerchantWhatsAppCredits :tenant-id="route.params.tenantId" />
     </template>
 
     <p v-else-if="!store.detailLoading">No merchant found.</p>
