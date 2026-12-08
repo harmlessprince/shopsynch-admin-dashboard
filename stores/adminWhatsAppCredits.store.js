@@ -30,6 +30,14 @@ export const useAdminWhatsAppCreditsStore = defineStore("adminWhatsAppCreditsSto
         formError.value = "";
     }
 
+    // A field's error described the value that was typed before; clear it as soon as the admin edits that field.
+    function clearFieldError(field) {
+        if (fieldErrors.value[field]) {
+            const { [field]: cleared, ...remaining } = fieldErrors.value;
+            fieldErrors.value = remaining;
+        }
+    }
+
     // Gives a store free WhatsApp message credits. `form.grantKey` makes a repeated send grant once (a double click
     // or a retry after a timeout), so the page generates one per open form.
     async function grant(tenantId, form) {
@@ -58,5 +66,5 @@ export const useAdminWhatsAppCreditsStore = defineStore("adminWhatsAppCreditsSto
         }
     }
 
-    return { saving, fieldErrors, formError, grant, clearFormErrors };
+    return { saving, fieldErrors, formError, grant, clearFormErrors, clearFieldError };
 });

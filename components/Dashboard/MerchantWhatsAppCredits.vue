@@ -13,6 +13,9 @@ const reason = ref("");
 // One key per open form: a double click or a retry sends the same key, so the backend grants once.
 const grantKey = ref("");
 
+watch(quantity, () => store.clearFieldError("quantity"));
+watch(reason, () => store.clearFieldError("reason"));
+
 function openModal() {
   store.clearFormErrors();
   quantity.value = 50;
