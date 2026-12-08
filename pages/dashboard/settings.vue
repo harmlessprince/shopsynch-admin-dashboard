@@ -15,7 +15,7 @@ const adminSettingsStore = useAdminSettingsStore();
 const toastStore = useToastStore();
 const displayModeCookie = useCookie("displayMode");
 
-const categories = ["PAYMENT", "URL", "EMAIL", "FEATURE_FLAG", "SYSTEM", "O_AUTH", "ASSISTANT", "PRICING"];
+const categories = ["PAYMENT", "URL", "EMAIL", "FEATURE_FLAG", "SYSTEM", "O_AUTH", "ASSISTANT", "PRICING", "SEARCH"];
 const valueTypes = ["STRING", "NUMBER", "BOOLEAN", "JSON"];
 const askAnalyticsLimitKey = "askAnalyticsDailyQuestionLimit";
 
