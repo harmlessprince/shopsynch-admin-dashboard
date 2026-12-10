@@ -39,6 +39,8 @@ watch(
       currentPageTitle.value = "Lifecycle Messaging";
     } else if (newPath.includes("/dashboard/merchants")) {
       currentPageTitle.value = "Merchants";
+    } else if (newPath.includes("/dashboard/commerce")) {
+      currentPageTitle.value = "Commerce";
     } else if (newPath.includes("/dashboard/compliance")) {
       currentPageTitle.value = "Compliance";
     } else if (newPath.includes("/dashboard/users")) {
@@ -93,6 +95,14 @@ const dashboardSidebarMenu = [
     icon: "storefront",
     activeIcon: "storefront",
     link: "/dashboard/merchants",
+    comingSoon: false,
+  },
+  {
+    key: "commerce",
+    name: "Commerce",
+    icon: "shopping_bag",
+    activeIcon: "shopping_bag",
+    link: "/dashboard/commerce",
     comingSoon: false,
   },
   {
