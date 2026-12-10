@@ -751,15 +751,15 @@ defineExpose({
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[1.2rem] font-[600] text-slate-500 uppercase tracking-wide">
-                <th class="px-[1.6rem] py-[1.2rem]">Order #</th>
-                <th class="px-[1.4rem] py-[1.2rem]">Merchant</th>
-                <th class="px-[1.4rem] py-[1.2rem]">Date</th>
-                <th class="px-[1.4rem] py-[1.2rem]">Channel</th>
-                <th class="px-[1.4rem] py-[1.2rem]">Order Status</th>
-                <th class="px-[1.4rem] py-[1.2rem]">Payment &amp; Gateway</th>
-                <th class="px-[1.4rem] py-[1.2rem] text-right">Total / Paid</th>
-                <th class="px-[1.6rem] py-[1.2rem]">Fulfilment</th>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[1.15rem] font-[600] text-slate-500 uppercase tracking-wide">
+                <th class="px-[1.1rem] py-[1.1rem]">Order #</th>
+                <th class="px-[1rem] py-[1.1rem]">Merchant</th>
+                <th class="px-[1rem] py-[1.1rem]">Date</th>
+                <th class="px-[1rem] py-[1.1rem]">Channel</th>
+                <th class="px-[1rem] py-[1.1rem]">Status</th>
+                <th class="px-[1rem] py-[1.1rem]">Payment</th>
+                <th class="px-[1rem] py-[1.1rem] text-right">Total / Paid</th>
+                <th class="px-[1.1rem] py-[1.1rem]">Fulfilment</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 text-[1.35rem]">
@@ -770,24 +770,24 @@ defineExpose({
                 @click="openOrderDrawer(order)"
               >
                 <!-- Order # -->
-                <td class="px-[1.6rem] py-[1.3rem] whitespace-nowrap">
-                  <p class="font-[700] text-slate-900 font-mono text-[1.3rem]">
+                <td class="px-[1.1rem] py-[1.1rem] whitespace-nowrap">
+                  <p class="font-[700] text-slate-900 font-mono text-[1.25rem]">
                     {{ order.orderNumber || order.id }}
                   </p>
                   <p
                     v-if="getOrderCustomerSubtitle(order)"
-                    class="text-[1.2rem] text-slate-500 mt-[0.2rem] max-w-[20rem] truncate"
+                    class="text-[1.15rem] text-slate-500 mt-[0.2rem] max-w-[15rem] truncate"
                   >
                     {{ getOrderCustomerSubtitle(order) }}
                   </p>
                 </td>
 
                 <!-- Merchant -->
-                <td class="px-[1.4rem] py-[1.3rem]">
+                <td class="px-[1rem] py-[1.1rem]">
                   <NuxtLink
                     v-if="order.tenantId"
                     :to="`/dashboard/merchants/${encodeURIComponent(order.tenantId)}`"
-                    class="font-[600] text-primary hover:underline block max-w-[20rem] truncate"
+                    class="font-[600] text-primary hover:underline block max-w-[15rem] truncate text-[1.3rem]"
                     @click.stop
                   >
                     {{ order.storeName || order.tenantId }}
@@ -795,24 +795,24 @@ defineExpose({
                   <span v-else class="text-slate-500">—</span>
                   <p
                     v-if="order.storeSlug"
-                    class="text-[1.2rem] text-slate-400 mt-[0.2rem] max-w-[20rem] truncate"
+                    class="text-[1.15rem] text-slate-400 mt-[0.2rem] max-w-[15rem] truncate"
                   >
                     {{ order.storeSlug }}
                   </p>
                 </td>
 
                 <!-- Date -->
-                <td class="px-[1.4rem] py-[1.3rem] whitespace-nowrap text-slate-600 text-[1.3rem]">
+                <td class="px-[1rem] py-[1.1rem] whitespace-nowrap text-slate-600 text-[1.25rem]">
                   {{ formatDate(order.orderDate || order.createdAt, "datetime") }}
                 </td>
 
                 <!-- Channel -->
-                <td class="px-[1.4rem] py-[1.3rem] whitespace-nowrap">
+                <td class="px-[1rem] py-[1.1rem] whitespace-nowrap">
                   <span
-                    class="inline-flex items-center gap-[0.5rem] px-[0.9rem] py-[0.3rem] rounded-full text-[1.2rem] font-[600]"
+                    class="inline-flex items-center gap-[0.4rem] px-[0.8rem] py-[0.25rem] rounded-full text-[1.15rem] font-[600]"
                     :class="getChannelBadgeMeta(order.channel || order.source).badgeClass"
                   >
-                    <span class="material-symbols-outlined text-[1.45rem]">
+                    <span class="material-symbols-outlined text-[1.4rem]">
                       {{ getChannelBadgeMeta(order.channel || order.source).icon }}
                     </span>
                     <span>{{ getChannelBadgeMeta(order.channel || order.source).label }}</span>
@@ -820,9 +820,9 @@ defineExpose({
                 </td>
 
                 <!-- Order Status -->
-                <td class="px-[1.4rem] py-[1.3rem] whitespace-nowrap">
+                <td class="px-[1rem] py-[1.1rem] whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-[0.9rem] py-[0.3rem] rounded-full text-[1.2rem] font-[600]"
+                    class="inline-flex items-center px-[0.8rem] py-[0.25rem] rounded-full text-[1.15rem] font-[600]"
                     :class="getOrderStatusBadgeClass(order.status)"
                   >
                     {{ formatEnumLabel(order.status) }}
@@ -830,32 +830,32 @@ defineExpose({
                 </td>
 
                 <!-- Payment Status & Gateway -->
-                <td class="px-[1.4rem] py-[1.3rem] whitespace-nowrap">
+                <td class="px-[1rem] py-[1.1rem] whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-[0.9rem] py-[0.3rem] rounded-full text-[1.2rem] font-[600]"
+                    class="inline-flex items-center px-[0.8rem] py-[0.25rem] rounded-full text-[1.15rem] font-[600]"
                     :class="getPaymentStatusBadgeClass(order.paymentStatus)"
                   >
                     {{ formatEnumLabel(order.paymentStatus) }}
                   </span>
-                  <p v-if="order.paymentGateway" class="text-[1.2rem] text-slate-500 mt-[0.3rem]">
+                  <p v-if="order.paymentGateway" class="text-[1.15rem] text-slate-500 mt-[0.25rem]">
                     {{ formatEnumLabel(order.paymentGateway) }}
                   </p>
                 </td>
 
                 <!-- Total / Amount Paid -->
-                <td class="px-[1.4rem] py-[1.3rem] whitespace-nowrap text-right">
-                  <p class="font-[700] text-slate-900">
+                <td class="px-[1rem] py-[1.1rem] whitespace-nowrap text-right">
+                  <p class="font-[700] text-slate-900 text-[1.3rem]">
                     {{ formatCommerceMoney(order.totalPrice, order.currency) }}
                   </p>
-                  <p class="text-[1.2rem] text-slate-500 mt-[0.2rem]">
+                  <p class="text-[1.15rem] text-slate-500 mt-[0.2rem]">
                     Paid: {{ formatCommerceMoney(order.amountPaid, order.currency) }}
                   </p>
                 </td>
 
                 <!-- Fulfilment Status -->
-                <td class="px-[1.6rem] py-[1.3rem] whitespace-nowrap">
+                <td class="px-[1.1rem] py-[1.1rem] whitespace-nowrap">
                   <span
-                    class="inline-flex items-center px-[0.9rem] py-[0.3rem] rounded-full text-[1.2rem] font-[600]"
+                    class="inline-flex items-center px-[0.8rem] py-[0.25rem] rounded-full text-[1.15rem] font-[600]"
                     :class="getOrderStatusBadgeClass(order.fulfillmentStatus || order.status)"
                   >
                     {{ formatEnumLabel(order.fulfillmentStatus || order.status) }}

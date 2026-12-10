@@ -155,8 +155,11 @@ const chartOptions = computed(() => ({
       type: "linear",
       position: "left",
       beginAtZero: true,
+      suggestedMax: 100,
       grid: { color: "#F1F5F9" },
       ticks: {
+        precision: 0,
+        maxTicksLimit: 5,
         font: { size: 12 },
         color: "#64748B",
         callback: (v) => formatCompactMoney(v, props.currency),
@@ -167,9 +170,11 @@ const chartOptions = computed(() => ({
       display: true,
       position: "right",
       beginAtZero: true,
+      suggestedMax: 5,
       grid: { drawOnChartArea: false },
       ticks: {
         precision: 0,
+        maxTicksLimit: 5,
         font: { size: 12 },
         color: "#64748B",
         callback: (v) => Number(v).toLocaleString(),

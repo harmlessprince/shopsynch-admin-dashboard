@@ -756,13 +756,13 @@ watch(
               <span class="material-symbols-outlined text-[2.2rem] text-slate-400">local_shipping</span>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-[0.9rem]">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-[0.8rem]">
               <div
                 v-for="stage in fulfilmentStages"
                 :key="stage.key"
-                :class="['rounded-lg border p-[1.1rem] text-center', stage.class]"
+                :class="['rounded-lg border px-[0.6rem] py-[1rem] text-center min-w-0', stage.class]"
               >
-                <p class="text-[1.15rem] font-[700] uppercase tracking-wide opacity-80">
+                <p class="text-[1.05rem] font-[700] uppercase tracking-normal opacity-80 truncate">
                   {{ stage.label }}
                 </p>
                 <p class="mt-[0.5rem] text-[2rem] font-[700] tabular-nums">
