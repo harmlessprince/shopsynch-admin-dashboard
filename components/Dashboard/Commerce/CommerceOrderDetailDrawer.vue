@@ -26,7 +26,11 @@ const emit = defineEmits(["update:open"]);
 
 const commerceStore = useCommerceStore();
 
-const detail = computed(() => commerceStore.orderDetail);
+const detail = computed(() => {
+  const current = commerceStore.orderDetail;
+  if (!current || !props.orderId) return null;
+  return String(current.id || "") === String(props.orderId) ? current : null;
+});
 const loading = computed(() => commerceStore.orderDetailLoading);
 const error = computed(() => commerceStore.orderDetailError);
 
@@ -277,7 +281,7 @@ watch(
               </div>
               <div v-if="detail.tenantId">
                 <NuxtLink
-                  :to="`/dashboard/merchants/${detail.tenantId}`"
+                  :to="`/dashboard/merchants/${encodeURIComponent(detail.tenantId)}`"
                   class="inline-flex items-center gap-[0.6rem] text-[1.3rem] font-[600] text-primary hover:underline"
                   @click="closeDrawer"
                 >

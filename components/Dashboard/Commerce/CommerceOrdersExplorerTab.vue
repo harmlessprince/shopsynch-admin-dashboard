@@ -198,7 +198,13 @@ function parseFiltersFromQuery(query = {}, { useStoreDefaultDates = false } = {}
 
   let from = rawFrom;
   let to = rawTo;
-  if (useStoreDefaultDates && !rawFrom && !rawTo && !stuckUnfulfilled) {
+  if (
+    useStoreDefaultDates &&
+    !rawFrom &&
+    !rawTo &&
+    !stuckUnfulfilled &&
+    !getQueryValue(query.search)
+  ) {
     const defaultRange = commerceStore.getCurrentDateRange();
     from = defaultRange.from || "";
     to = defaultRange.to || "";
@@ -389,6 +395,7 @@ async function handleExportCsv() {
 watch(
   () => route.query,
   (nextQuery) => {
+    if (String(getQueryValue(nextQuery?.tab) || "").toLowerCase() !== "orders") return;
     const parsed = parseFiltersFromQuery(nextQuery, { useStoreDefaultDates: false });
     const isDifferent =
       parsed.search !== filters.search ||
@@ -414,8 +421,7 @@ watch(
 watch(
   () => commerceStore.includeTestStores,
   () => {
-    filters.page = 1;
-    fetchOrdersList();
+    applyFilterChange({ resetPage: true });
   },
 );
 
@@ -454,6 +460,10 @@ onUnmounted(() => {
   if (searchDebounceTimer) {
     clearTimeout(searchDebounceTimer);
   }
+});
+
+defineExpose({
+  refresh: fetchOrdersList,
 });
 </script>
 
@@ -776,7 +786,7 @@ onUnmounted(() => {
                 <td class="px-[1.4rem] py-[1.3rem]">
                   <NuxtLink
                     v-if="order.tenantId"
-                    :to="`/dashboard/merchants/${order.tenantId}`"
+                    :to="`/dashboard/merchants/${encodeURIComponent(order.tenantId)}`"
                     class="font-[600] text-primary hover:underline block max-w-[20rem] truncate"
                     @click.stop
                   >

@@ -76,6 +76,7 @@ export const useCommerceStore = defineStore("commerceStore", () => {
   const orderDetail = ref(null);
   const orderDetailLoading = ref(false);
   const orderDetailError = ref("");
+  let orderDetailRequestSeq = 0;
 
   // CSV export state
   const exportingOrdersCsv = ref(false);
@@ -216,19 +217,24 @@ export const useCommerceStore = defineStore("commerceStore", () => {
   }
 
   async function fetchOrderDetail(orderId) {
+    const requestId = ++orderDetailRequestSeq;
     orderDetailLoading.value = true;
     orderDetailError.value = "";
     try {
       const url = endpoints.admin.orders.detail.replace(":id", encodeURIComponent(orderId));
       const response = await get(url, {}, { forceMode: "live" });
+      if (requestId !== orderDetailRequestSeq) return null;
       orderDetail.value = response?.data || null;
       return orderDetail.value;
     } catch (err) {
+      if (requestId !== orderDetailRequestSeq) return null;
       logger.error("Failed to fetch admin order detail", err);
       orderDetailError.value = err?.data?.message || "Unable to load order details.";
       throw err;
     } finally {
-      orderDetailLoading.value = false;
+      if (requestId === orderDetailRequestSeq) {
+        orderDetailLoading.value = false;
+      }
     }
   }
 

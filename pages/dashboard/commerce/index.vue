@@ -64,6 +64,7 @@ function selectDatePreset(preset) {
 
 function applyCustomRange() {
   if (!customFromInput.value || !customToInput.value) return;
+  if (customFromInput.value > customToInput.value) return;
   commerceStore.setCustomDateRange(customFromInput.value, customToInput.value);
 }
 
@@ -209,6 +210,7 @@ function handleOpenOrdersExplorer(filterParams = {}) {
           <input
             v-model="customFromInput"
             type="date"
+            :max="customToInput || undefined"
             class="rounded-md border border-slate-200 px-[1.2rem] py-[0.7rem] bg-white font-[500] text-slate-800 focus:outline-primary"
           >
         </div>
@@ -218,6 +220,7 @@ function handleOpenOrdersExplorer(filterParams = {}) {
           <input
             v-model="customToInput"
             type="date"
+            :min="customFromInput || undefined"
             class="rounded-md border border-slate-200 px-[1.2rem] py-[0.7rem] bg-white font-[500] text-slate-800 focus:outline-primary"
           >
         </div>
@@ -225,7 +228,7 @@ function handleOpenOrdersExplorer(filterParams = {}) {
         <button
           type="button"
           class="px-[1.6rem] py-[0.7rem] rounded-md bg-primary hover:bg-primary/90 text-white font-[700] transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
-          :disabled="!customFromInput || !customToInput"
+          :disabled="!customFromInput || !customToInput || customFromInput > customToInput"
           @click="applyCustomRange"
         >
           Apply Range

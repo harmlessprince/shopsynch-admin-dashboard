@@ -172,6 +172,7 @@ function selectPreset(preset) {
 
 function applyCustomRange() {
   if (!customFrom.value && !customTo.value) return;
+  if (customFrom.value && customTo.value && customFrom.value > customTo.value) return;
   datePreset.value = "custom";
   loadPerformance();
 }
@@ -280,6 +281,7 @@ watch(
           <input
             v-model="customFrom"
             type="date"
+            :max="customTo || undefined"
             aria-label="From date"
             class="rounded-lg border border-slate-300 bg-white px-[1rem] py-[0.55rem] text-[1.3rem] text-slate-800 focus:border-primary focus:outline-none"
           >
@@ -287,12 +289,13 @@ watch(
           <input
             v-model="customTo"
             type="date"
+            :min="customFrom || undefined"
             aria-label="To date"
             class="rounded-lg border border-slate-300 bg-white px-[1rem] py-[0.55rem] text-[1.3rem] text-slate-800 focus:border-primary focus:outline-none"
           >
           <button
             type="button"
-            :disabled="loading || (!customFrom && !customTo)"
+            :disabled="loading || (!customFrom && !customTo) || Boolean(customFrom && customTo && customFrom > customTo)"
             class="rounded-lg bg-slate-900 px-[1.2rem] py-[0.6rem] text-[1.3rem] font-[600] text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             @click="applyCustomRange"
           >
