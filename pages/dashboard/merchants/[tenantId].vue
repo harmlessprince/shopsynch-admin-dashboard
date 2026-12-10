@@ -10,6 +10,7 @@ import UpdateBusinessContactModal from "~/components/Modals/UpdateBusinessContac
 import UpdateOwnerKycModal from "~/components/Modals/UpdateOwnerKycModal.vue";
 import UpdateStoreSettingsModal from "~/components/Modals/UpdateStoreSettingsModal.vue";
 import ConfirmModal from "~/components/Modals/ConfirmModal.vue";
+import MerchantPerformanceTab from "~/components/Dashboard/Commerce/MerchantPerformanceTab.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -18,8 +19,24 @@ definePageMeta({
 });
 
 const route = useRoute();
+const router = useRouter();
 const store = useAdminMerchantsStore();
 const vfm = useVfm();
+
+const tenantId = computed(() => String(route.params.tenantId || ""));
+const activeTab = computed(() =>
+  route.query.tab === "performance" ? "performance" : "profile",
+);
+
+function setActiveTab(tab) {
+  const nextQuery = { ...route.query };
+  if (tab === "profile") {
+    delete nextQuery.tab;
+  } else {
+    nextQuery.tab = tab;
+  }
+  router.replace({ query: nextQuery });
+}
 
 const statusToggleLoading = ref(false);
 const classificationUpdating = ref(false);
@@ -465,6 +482,45 @@ async function checkRetiredPlanEvent() {
         </div>
       </div>
 
+      <!-- ===== MERCHANT DETAIL TABS ===== -->
+      <div
+        class="flex items-center gap-[0.6rem] border-b border-slate-200 bg-white px-[1.6rem] pt-[0.8rem] rounded-t-[8px] shadow-sm"
+        role="tablist"
+        aria-label="Merchant detail sections"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'profile'"
+          :class="[
+            'inline-flex items-center gap-[0.6rem] border-b-2 px-[1.4rem] py-[1rem] text-[1.4rem] font-[700] transition-colors cursor-pointer',
+            activeTab === 'profile'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-slate-500 hover:text-slate-800',
+          ]"
+          @click="setActiveTab('profile')"
+        >
+          <span class="material-symbols-outlined text-[1.8rem]">tune</span>
+          Profile &amp; Settings
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'performance'"
+          :class="[
+            'inline-flex items-center gap-[0.6rem] border-b-2 px-[1.4rem] py-[1rem] text-[1.4rem] font-[700] transition-colors cursor-pointer',
+            activeTab === 'performance'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-slate-500 hover:text-slate-800',
+          ]"
+          @click="setActiveTab('performance')"
+        >
+          <span class="material-symbols-outlined text-[1.8rem]">monitoring</span>
+          Performance
+        </button>
+      </div>
+
+      <template v-if="activeTab === 'profile'">
       <!-- Staff Compliance Completion Card -->
       <div
         v-if="['NOT_SUBMITTED', 'REJECTED'].includes(m.complianceReviewStatus)"
@@ -1330,6 +1386,12 @@ async function checkRetiredPlanEvent() {
       <DashboardMerchantCapacityAddOns :tenant-id="route.params.tenantId" />
 
       <DashboardMerchantWhatsAppCredits :tenant-id="route.params.tenantId" />
+      </template>
+
+      <MerchantPerformanceTab
+        v-else-if="activeTab === 'performance'"
+        :tenant-id="tenantId"
+      />
     </template>
 
     <p v-else-if="!store.detailLoading">No merchant found.</p>
