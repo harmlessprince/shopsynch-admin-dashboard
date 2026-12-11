@@ -142,6 +142,12 @@ export const endpoints = {
         orders: {
             list: "/v1/admin/orders",
             detail: "/v1/admin/orders/:id",
+            export: "/v1/admin/orders/export",
+        },
+        commerce: {
+            overview: "/v1/admin/commerce/overview",
+            watchlist: "/v1/admin/commerce/watchlist",
+            merchantDetail: "/v1/admin/commerce/merchants/:tenantId",
         },
         bookings: {
             list: "/v1/admin/bookings",
