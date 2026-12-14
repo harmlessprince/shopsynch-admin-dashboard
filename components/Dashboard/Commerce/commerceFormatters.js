@@ -1,14 +1,6 @@
-const CURRENCY_SYMBOLS = {
-  NGN: "₦",
-  USD: "$",
-  GBP: "£",
-  EUR: "€",
-};
+import { getCurrencySymbol } from "~/utils/currencyCatalogue.js";
 
-export function getCurrencySymbol(currency = "NGN") {
-  const code = String(currency || "NGN").toUpperCase();
-  return CURRENCY_SYMBOLS[code] || `${code} `;
-}
+export { getCurrencySymbol };
 
 export function formatCommerceMoney(amount, currency = "NGN", { compact = false } = {}) {
   const code = String(currency || "NGN").toUpperCase();

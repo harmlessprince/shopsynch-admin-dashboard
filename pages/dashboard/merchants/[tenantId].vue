@@ -11,6 +11,7 @@ import UpdateOwnerKycModal from "~/components/Modals/UpdateOwnerKycModal.vue";
 import UpdateStoreSettingsModal from "~/components/Modals/UpdateStoreSettingsModal.vue";
 import ConfirmModal from "~/components/Modals/ConfirmModal.vue";
 import MerchantPerformanceTab from "~/components/Dashboard/Commerce/MerchantPerformanceTab.vue";
+import MerchantSubscriptionTab from "~/components/Dashboard/Commerce/MerchantSubscriptionTab.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -25,7 +26,7 @@ const vfm = useVfm();
 
 const tenantId = computed(() => String(route.params.tenantId || ""));
 const activeTab = computed(() =>
-  route.query.tab === "performance" ? "performance" : "profile",
+  ["performance", "subscription"].includes(route.query.tab) ? route.query.tab : "profile",
 );
 
 function setActiveTab(tab) {
@@ -517,6 +518,21 @@ async function checkRetiredPlanEvent() {
         >
           <span class="material-symbols-outlined text-[1.8rem]">monitoring</span>
           Performance
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'subscription'"
+          :class="[
+            'inline-flex items-center gap-[0.6rem] border-b-2 px-[1.4rem] py-[1rem] text-[1.4rem] font-[700] transition-colors cursor-pointer',
+            activeTab === 'subscription'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-slate-500 hover:text-slate-800',
+          ]"
+          @click="setActiveTab('subscription')"
+        >
+          <span class="material-symbols-outlined text-[1.8rem]">workspace_premium</span>
+          Subscription
         </button>
       </div>
 
@@ -1391,6 +1407,12 @@ async function checkRetiredPlanEvent() {
       <MerchantPerformanceTab
         v-else-if="activeTab === 'performance'"
         :tenant-id="tenantId"
+      />
+
+      <MerchantSubscriptionTab
+        v-else-if="activeTab === 'subscription'"
+        :tenant-id="tenantId"
+        :plan-code="store.billingAccess?.planCode"
       />
     </template>
 

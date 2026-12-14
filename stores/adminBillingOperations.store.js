@@ -21,6 +21,7 @@ export const useAdminBillingOperationsStore = defineStore("adminBillingOperation
     const auditLogs = ref([]);
     const resyncingToTest = ref(false);
     const snapshotError = ref("");
+    const snapshotNotFound = ref(false);
     const actionError = ref("");
     const invoicesError = ref("");
     const tenantSnapshot = ref(null);
@@ -49,6 +50,7 @@ export const useAdminBillingOperationsStore = defineStore("adminBillingOperation
         if (!tenantId) return null;
         loadingSnapshot.value = true;
         snapshotError.value = "";
+        snapshotNotFound.value = false;
         try {
             const url = endpoints.admin.billing.subscriptions.tenantSnapshot.replace(":tenantId", tenantId);
             const response = await get(url, { recentEventLimit: 20 }, { forceMode: "live" });
@@ -61,6 +63,7 @@ export const useAdminBillingOperationsStore = defineStore("adminBillingOperation
         } catch (error) {
             logger.error("Failed to load tenant billing snapshot", error);
             tenantSnapshot.value = null;
+            snapshotNotFound.value = (error?.status ?? error?.statusCode) === 404;
             snapshotError.value = "Tenant billing snapshot could not be loaded.";
             return null;
         } finally {
@@ -356,6 +359,19 @@ export const useAdminBillingOperationsStore = defineStore("adminBillingOperation
         }
     }
 
+    async function fetchTenantAuditLogs(tenantId, { page = 0, size = 20 } = {}) {
+        if (!tenantId) return [];
+        try {
+            const url = endpoints.admin.billing.subscriptions.tenantAuditLogs.replace(":tenantId", tenantId);
+            const response = await get(url, { page, size }, { forceMode: "live" });
+            const data = normalizeData(response);
+            return Array.isArray(data) ? data : (data?.items || data?.content || []);
+        } catch (error) {
+            logger.error("Failed to load tenant subscription history", error);
+            return [];
+        }
+    }
+
     async function resyncSubscriptionsToTest() {
         resyncingToTest.value = true;
         try {
@@ -399,6 +415,7 @@ export const useAdminBillingOperationsStore = defineStore("adminBillingOperation
         auditLogs,
         resyncingToTest,
         snapshotError,
+        snapshotNotFound,
         actionError,
         invoicesError,
         tenantSnapshot,
@@ -431,6 +448,7 @@ export const useAdminBillingOperationsStore = defineStore("adminBillingOperation
         confirmInvoicePayment,
         recordManualPayment,
         fetchAuditLogs,
+        fetchTenantAuditLogs,
         resyncSubscriptionsToTest,
         resetActionState,
     };
