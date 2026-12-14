@@ -511,7 +511,7 @@ const currencyOptions = computed(() => {
     ? [{ code: current, symbol: current, name: 'Current currency' }, ...offered]
     : offered
 })
-onMounted(() => adminCurrenciesStore.fetchStoreCurrencies())
+onMounted(() => adminCurrenciesStore.fetchCurrencies())
 const isSubmitting = ref(false)
 const uploadingLogo = ref(false)
 const uploadingShareImage = ref(false)
