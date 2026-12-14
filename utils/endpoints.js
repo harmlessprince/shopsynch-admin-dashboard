@@ -8,6 +8,7 @@ export const endpoints = {
     changePassword: "/v1/change/password/merchant",
     googleMerchantLoginInitiate: "/v1/auth/social/google/merchant/initiate",
     userProfile: "/v1/admin/auth/profile",
+    currencies: "/v1/currencies",
     productTemplates: {
         list: "/v2/product-templates",
         byCategory: "/v2/product-templates/by-category/:categoryId",

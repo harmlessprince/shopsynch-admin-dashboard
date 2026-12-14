@@ -112,12 +112,9 @@
                   v-model="form.currency"
                   class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none bg-white"
                 >
-                  <option value="NGN">NGN (₦) - Nigerian Naira</option>
-                  <option value="USD">USD ($) - US Dollar</option>
-                  <option value="GBP">GBP (£) - British Pound</option>
-                  <option value="EUR">EUR (€) - Euro</option>
-                  <option value="GHS">GHS (₵) - Ghanaian Cedi</option>
-                  <option value="KES">KES (KSh) - Kenyan Shilling</option>
+                  <option v-for="currency in currencyOptions" :key="currency.code" :value="currency.code">
+                    {{ currency.code }} ({{ currency.symbol }}) - {{ currency.name }}
+                  </option>
                 </select>
               </div>
 
@@ -481,10 +478,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useAdminMerchantsStore } from '~/stores/adminMerchants.store.js'
 import { useToastStore } from '~/stores/toast.store.js'
+import { useAdminCurrenciesStore } from '~/stores/adminCurrencies.store.js'
 import { useErrorStore } from '~/stores/error.store.js'
 import { handleFileUpload } from '~/utils/helpers.js'
 import { useSlugAvailability } from '~/composables/useSlugAvailability.js'
@@ -498,10 +496,22 @@ const props = defineProps({
 const emit = defineEmits(['updated', 'closed'])
 
 const adminMerchantsStore = useAdminMerchantsStore()
+const adminCurrenciesStore = useAdminCurrenciesStore()
 const toastStore = useToastStore()
 const errorStore = useErrorStore()
 
 const activeTab = ref('config')
+
+// The currencies a store can price in come from the backend catalogue. A store already on another currency keeps
+// it in the list, so opening and saving its settings never silently changes it.
+const currencyOptions = computed(() => {
+  const offered = adminCurrenciesStore.storeCurrencies
+  const current = form.currency
+  return current && !offered.some((currency) => currency.code === current)
+    ? [{ code: current, symbol: current, name: 'Current currency' }, ...offered]
+    : offered
+})
+onMounted(() => adminCurrenciesStore.fetchStoreCurrencies())
 const isSubmitting = ref(false)
 const uploadingLogo = ref(false)
 const uploadingShareImage = ref(false)
