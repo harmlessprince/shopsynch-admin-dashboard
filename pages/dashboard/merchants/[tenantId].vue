@@ -1,5 +1,5 @@
 <script setup>
-import { logger, formatDate, formatToMoney } from "~/utils/helpers.js";
+import { logger, formatDate, formatDateTime, formatToMoney } from "~/utils/helpers.js";
 import { useVfm, useModal } from "vue-final-modal";
 import SendReminderModal from "~/components/Modals/SendReminderModal.vue";
 import ResetMerchantPasswordModal from "~/components/Modals/ResetMerchantPasswordModal.vue";
@@ -22,6 +22,7 @@ definePageMeta({
 const route = useRoute();
 const router = useRouter();
 const store = useAdminMerchantsStore();
+const toastStore = useToastStore();
 const vfm = useVfm();
 
 const tenantId = computed(() => String(route.params.tenantId || ""));
@@ -45,6 +46,40 @@ const inventoryEnabling = ref(false);
 const generatingSubaccount = ref(false);
 
 const m = computed(() => store.merchant);
+
+const storefrontModeConfig = {
+  HOSTED: { label: "Hosted", class: "bg-blue-100 text-blue-800" },
+  EXTERNAL: { label: "External storefront", class: "bg-purple-100 text-purple-800" },
+};
+
+const normalizedStorefrontMode = computed(() =>
+  m.value?.storefrontMode === "EXTERNAL" ? "EXTERNAL" : "HOSTED",
+);
+
+function storefrontModeBadge(mode) {
+  return storefrontModeConfig[mode] || storefrontModeConfig.HOSTED;
+}
+
+const customDomainStatusConfig = {
+  VERIFIED: { label: "Verified", class: "bg-emerald-100 text-emerald-800" },
+  UNVERIFIED: { label: "Unverified", class: "bg-amber-100 text-amber-800" },
+  FAILED: { label: "Failed", class: "bg-red-100 text-red-700" },
+  REMOVED: { label: "Removed", class: "bg-slate-200 text-slate-700" },
+};
+
+function customDomainStatusBadge(status) {
+  return customDomainStatusConfig[status] || { label: status, class: "bg-slate-100 text-slate-700" };
+}
+
+async function copyText(value, label) {
+  if (!value || !import.meta.client) return;
+  try {
+    await navigator.clipboard.writeText(value);
+    toastStore.success(`${label} copied`, "");
+  } catch (err) {
+    logger.error("Clipboard copy failed", err);
+  }
+}
 
 const classificationBadgeConfig = {
   REAL: { label: "Real Merchant", class: "bg-emerald-100 text-emerald-800" },
@@ -612,7 +647,12 @@ async function checkRetiredPlanEvent() {
             <p class="font-[500] text-[#000]">{{ m.staffSize ?? "—" }}</p>
           </div>
           <div class="rounded-[8px] border border-slate-100 p-[1.2rem]">
-            <p class="mb-[0.4rem] text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Store Link</p>
+            <div class="mb-[0.4rem] flex flex-wrap items-center justify-between gap-[0.6rem]">
+              <p class="text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Store Link</p>
+              <span :class="['inline-flex items-center rounded-full px-[0.8rem] py-[0.15rem] text-[1.1rem] font-[700]', storefrontModeBadge(normalizedStorefrontMode).class]">
+                {{ storefrontModeBadge(normalizedStorefrontMode).label }}
+              </span>
+            </div>
             <a v-if="m.storefrontUrl" :href="m.storefrontUrl" target="_blank" rel="noopener noreferrer" class="break-all font-[500] text-primary underline hover:no-underline">
               {{ m.storefrontUrl }}
             </a>
@@ -762,6 +802,129 @@ async function checkRetiredPlanEvent() {
                 </div>
                 <p class="font-[500] text-[#000]">
                   {{ store.storeSettings?.costingMethod === 'WEIGHTED_AVERAGE' ? 'Weighted Average' : (store.storeSettings?.costingMethod || 'Weighted Average') }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Storefront & Custom Domain (Read-Only) -->
+          <div class="border-t border-slate-100 pt-[2rem]">
+            <div class="mb-[1.2rem] flex flex-wrap items-center justify-between gap-[0.8rem]">
+              <h3 class="text-[1.3rem] font-[700] text-slate-800 uppercase tracking-wider flex items-center gap-[0.6rem]">
+                <span class="material-symbols-outlined text-[1.8rem] text-primary">public</span>
+                Storefront &amp; Custom Domain
+              </h3>
+              <span class="inline-flex items-center gap-[0.4rem] rounded-full bg-slate-100 px-[1rem] py-[0.2rem] text-[1.1rem] font-[600] text-slate-600">
+                <span class="material-symbols-outlined text-[1.4rem]">lock</span>
+                Read-only · Managed by merchant
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-[1.2rem]">
+              <!-- Storefront Mode & External Storefront URL -->
+              <div class="rounded-[8px] border border-slate-100 p-[1.2rem] space-y-[1rem]">
+                <div>
+                  <p class="mb-[0.4rem] text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Storefront Mode</p>
+                  <div class="flex flex-wrap items-center gap-[0.8rem]">
+                    <span :class="['inline-flex items-center rounded-full px-[1rem] py-[0.25rem] text-[1.2rem] font-[700]', storefrontModeBadge(normalizedStorefrontMode).class]">
+                      {{ storefrontModeBadge(normalizedStorefrontMode).label }}
+                    </span>
+                    <span class="text-[1.2rem] text-slate-500">
+                      {{ normalizedStorefrontMode === 'EXTERNAL' ? 'Merchant uses an external storefront.' : 'ShopSync hosts this storefront.' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div v-if="normalizedStorefrontMode === 'EXTERNAL'" class="border-t border-slate-100 pt-[1rem]">
+                  <p class="mb-[0.4rem] text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">External Storefront URL</p>
+                  <div v-if="m.externalStorefrontUrl" class="flex flex-wrap items-center gap-[0.6rem]">
+                    <a
+                      :href="m.externalStorefrontUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-[0.4rem] break-all font-[500] text-primary underline hover:no-underline"
+                    >
+                      {{ m.externalStorefrontUrl }}
+                      <span class="material-symbols-outlined text-[1.5rem] shrink-0">open_in_new</span>
+                    </a>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-[0.2rem] rounded-[6px] border border-slate-200 px-[0.7rem] py-[0.25rem] text-[1.1rem] font-[600] text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      title="Copy External Storefront URL"
+                      @click="copyText(m.externalStorefrontUrl, 'External storefront URL')"
+                    >
+                      <span class="material-symbols-outlined text-[1.4rem]">content_copy</span>
+                      Copy
+                    </button>
+                  </div>
+                  <p v-else class="text-[1.3rem] italic text-slate-400">No external storefront URL configured.</p>
+                </div>
+              </div>
+
+              <!-- Hosted Custom Domain -->
+              <div class="rounded-[8px] border border-slate-100 p-[1.2rem]">
+                <div class="mb-[0.6rem] flex flex-wrap items-center justify-between gap-[0.6rem]">
+                  <p class="text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Hosted Custom Domain</p>
+                  <span
+                    v-if="m.customDomainStatus"
+                    :class="['inline-flex items-center rounded-full px-[0.9rem] py-[0.2rem] text-[1.15rem] font-[700]', customDomainStatusBadge(m.customDomainStatus).class]"
+                  >
+                    {{ customDomainStatusBadge(m.customDomainStatus).label }}
+                  </span>
+                </div>
+
+                <template v-if="m.customDomain">
+                  <div class="flex flex-wrap items-center gap-[0.6rem]">
+                    <a
+                      v-if="m.customDomainStatus === 'VERIFIED'"
+                      :href="`https://${m.customDomain}`"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-[0.4rem] break-all font-mono font-[600] text-primary underline hover:no-underline"
+                    >
+                      {{ m.customDomain }}
+                      <span class="material-symbols-outlined text-[1.5rem] shrink-0">open_in_new</span>
+                    </a>
+                    <span v-else class="break-all font-mono font-[600] text-[#000]">
+                      {{ m.customDomain }}
+                    </span>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-[0.2rem] rounded-[6px] border border-slate-200 px-[0.7rem] py-[0.25rem] text-[1.1rem] font-[600] text-slate-600 hover:bg-slate-50 cursor-pointer"
+                      title="Copy Custom Domain"
+                      @click="copyText(m.customDomain, 'Custom domain')"
+                    >
+                      <span class="material-symbols-outlined text-[1.4rem]">content_copy</span>
+                      Copy
+                    </button>
+                  </div>
+
+                  <p
+                    v-if="m.customDomainStatus === 'VERIFIED' && m.customDomainVerifiedAt"
+                    class="mt-[0.6rem] flex items-center gap-[0.4rem] text-[1.2rem] text-emerald-700"
+                  >
+                    <span class="material-symbols-outlined text-[1.5rem]">verified</span>
+                    Verified {{ formatDateTime(m.customDomainVerifiedAt) }}
+                  </p>
+
+                  <div
+                    v-if="m.customDomainStatus === 'FAILED' && m.customDomainFailureReason"
+                    class="mt-[0.8rem] flex items-start gap-[0.6rem] rounded-[6px] border border-red-200 bg-red-50 px-[1rem] py-[0.8rem] text-[1.25rem] text-red-700"
+                  >
+                    <span class="material-symbols-outlined text-[1.6rem] text-red-500 shrink-0 mt-[0.1rem]">error</span>
+                    <p class="break-words">
+                      <span class="font-[700]">Verification failed:</span>
+                      {{ m.customDomainFailureReason }}
+                    </p>
+                  </div>
+                </template>
+
+                <p v-else-if="m.customDomainStatus === 'REMOVED'" class="text-[1.3rem] italic text-slate-500">
+                  Custom domain was removed by the merchant.
+                </p>
+
+                <p v-else class="text-[1.3rem] italic text-slate-400">
+                  No custom domain configured.
                 </p>
               </div>
             </div>
