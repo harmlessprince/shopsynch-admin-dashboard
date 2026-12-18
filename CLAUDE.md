@@ -169,3 +169,7 @@ The five canonical labels, unchanged: `needs-triage`, `needs-info`, `ready-for-a
 ### Domain docs
 
 Conventions live in `agents/knowledge/`; domain vocabulary is owned by `ecommerceapi`. No `CONTEXT.md` / `docs/adr/`. See `docs/agents/domain.md`.
+
+### Reference repos
+
+Curated open-source reference repositories (mapped by ShopSynch module, with license rules and sparse-checkout commands) live at `../docs/reference-repos.md`. Consult it when speccing or evolving admin/platform tooling across ShopSynch modules.
