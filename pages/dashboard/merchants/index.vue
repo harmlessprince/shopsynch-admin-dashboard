@@ -17,7 +17,6 @@ const router = useRouter();
 const vfm = useVfm();
 const search = ref("");
 const classification = ref("REAL");
-const demoFilter = ref("");
 const funnelStep = ref("");
 const stalledDays = ref("");
 const complianceReviewStatus = ref("");
@@ -67,20 +66,23 @@ const tableHeader = [
   { title: "Created", accessor: "createdAt", type: "date" },
 ];
 
-const params = computed(() => ({
-  search: search.value || undefined,
-  classification: classification.value || undefined,
-  isDemoStore: demoFilter.value || undefined,
-  funnelStep: funnelStep.value || undefined,
-  stalledDays: stalledDays.value ? Number(stalledDays.value) : undefined,
-  complianceReviewStatus: complianceReviewStatus.value || undefined,
-  currentMode: currentMode.value || undefined,
-  status: status.value || undefined,
-  page: page.value - 1,
-  limit: limit.value,
-  sortFieldParam: "CREATED_AT",
-  sortDirectionParam: "DESC",
-}));
+const params = computed(() => {
+  const isDemoFilter = classification.value === "DEMO";
+  return {
+    search: search.value || undefined,
+    classification: isDemoFilter ? "ALL" : (classification.value || undefined),
+    isDemoStore: isDemoFilter ? "true" : undefined,
+    funnelStep: funnelStep.value || undefined,
+    stalledDays: stalledDays.value ? Number(stalledDays.value) : undefined,
+    complianceReviewStatus: complianceReviewStatus.value || undefined,
+    currentMode: currentMode.value || undefined,
+    status: status.value || undefined,
+    page: page.value - 1,
+    limit: limit.value,
+    sortFieldParam: "CREATED_AT",
+    sortDirectionParam: "DESC",
+  };
+});
 
 async function fetchMerchants(nextPage = page.value) {
   try {
@@ -93,13 +95,6 @@ async function fetchMerchants(nextPage = page.value) {
 
 function applyFilters() {
   fetchMerchants(1);
-}
-
-function handleDemoFilterChange() {
-  if (demoFilter.value === "true" && classification.value === "REAL") {
-    classification.value = "INTERNAL";
-  }
-  applyFilters();
 }
 
 function changeLimit(nextLimit) {
@@ -132,7 +127,7 @@ async function exportStalledCsv() {
   exportingCsv.value = true;
   try {
     const csvContent = await adminMerchantsStore.exportStalledMerchantsCsv({
-      classification: classification.value || undefined,
+      classification: classification.value === "DEMO" ? "INTERNAL" : (classification.value || undefined),
       stalledDays: stalledDays.value ? Number(stalledDays.value) : 3,
       funnelStep: funnelStep.value || undefined,
     });
@@ -258,16 +253,8 @@ onMounted(fetchMerchants);
           <option value="REAL">Real Merchants (Default)</option>
           <option value="ALL">All Classifications</option>
           <option value="INTERNAL">Internal Only</option>
+          <option value="DEMO">Demo Stores Only</option>
           <option value="TEST">Test / Smoke Only</option>
-        </select>
-        <select
-          v-model="demoFilter"
-          class="rounded-[8px] border border-slate-200 px-[1.2rem] py-[0.9rem]"
-          @change="handleDemoFilterChange"
-        >
-          <option value="">All Store Types</option>
-          <option value="true">Demo Stores Only</option>
-          <option value="false">Exclude Demo Stores</option>
         </select>
         <select
           v-model="funnelStep"
