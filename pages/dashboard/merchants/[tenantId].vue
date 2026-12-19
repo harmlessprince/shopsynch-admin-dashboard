@@ -12,6 +12,11 @@ import UpdateStoreSettingsModal from "~/components/Modals/UpdateStoreSettingsMod
 import ConfirmModal from "~/components/Modals/ConfirmModal.vue";
 import MerchantPerformanceTab from "~/components/Dashboard/Commerce/MerchantPerformanceTab.vue";
 import MerchantSubscriptionTab from "~/components/Dashboard/Commerce/MerchantSubscriptionTab.vue";
+import {
+  DEMO_MODES,
+  UpdateDemoStorePayloadSchema,
+  UpdatePoweredByBadgePayloadSchema,
+} from "~/schemas/growth.schema";
 
 definePageMeta({
   layout: "dashboard",
@@ -238,7 +243,104 @@ async function handleGenerateLiveSubaccount(gateway = "PAYSTACK") {
 }
 
 const billingOpsStore = useAdminBillingOperationsStore();
+const growthStore = useGrowthStore();
 const retiredPlanEvent = ref(null);
+
+// Storefront Growth Controls (Paid White-Label Add-On & Official Demo Store)
+const hidePoweredByBadgeToggle = ref(false);
+const isDemoStoreToggle = ref(false);
+const demoModeSelection = ref("RETAIL");
+const demoStoreValidationError = ref("");
+
+const demoModeLabels = {
+  RETAIL: "Retail",
+  BOOKING: "Booking",
+  PREORDER: "Preorder",
+  MADE_TO_ORDER: "Made to Order",
+  SCHEDULED_WINDOW: "Scheduled Window",
+};
+
+const demoModeSelectOptions = DEMO_MODES.map((mode) => ({
+  label: demoModeLabels[mode] || mode,
+  value: mode,
+}));
+
+watch(
+  () => store.storeSettings,
+  (settings) => {
+    if (!settings) return;
+    hidePoweredByBadgeToggle.value = Boolean(settings.hidePoweredByBadge);
+    isDemoStoreToggle.value = Boolean(settings.isDemoStore);
+    demoModeSelection.value = settings.demoMode || "RETAIL";
+  },
+  { immediate: true },
+);
+
+async function handleTogglePoweredByBadge(nextValue) {
+  const parsed = UpdatePoweredByBadgePayloadSchema.safeParse({
+    hidePoweredByBadge: Boolean(nextValue),
+  });
+  if (!parsed.success) return;
+
+  try {
+    const updated = await growthStore.updateTenantPoweredByBadge(
+      route.params.tenantId,
+      parsed.data,
+    );
+    if (updated) {
+      hidePoweredByBadgeToggle.value = Boolean(updated.hidePoweredByBadge);
+    }
+    await store.fetchStoreSettings(route.params.tenantId);
+    toastStore.success(
+      parsed.data.hidePoweredByBadge
+        ? "Powered by ShopSynch badge hidden (White-Label Add-On enabled)"
+        : "Powered by ShopSynch badge restored",
+      "",
+    );
+  } catch (err) {
+    hidePoweredByBadgeToggle.value = Boolean(store.storeSettings?.hidePoweredByBadge);
+    logger.error("Failed to update Powered by ShopSynch badge override", err);
+  }
+}
+
+async function handleSaveDemoStore() {
+  demoStoreValidationError.value = "";
+  const parsed = UpdateDemoStorePayloadSchema.safeParse({
+    isDemoStore: isDemoStoreToggle.value,
+    demoMode: isDemoStoreToggle.value ? (demoModeSelection.value || null) : null,
+  });
+
+  if (!parsed.success) {
+    demoStoreValidationError.value =
+      parsed.error.issues[0]?.message || "Invalid demo store configuration.";
+    return;
+  }
+
+  try {
+    const updated = await growthStore.updateTenantDemoStore(
+      route.params.tenantId,
+      parsed.data,
+    );
+    if (updated) {
+      isDemoStoreToggle.value = Boolean(updated.isDemoStore);
+      if (updated.demoMode) {
+        demoModeSelection.value = updated.demoMode;
+      }
+    }
+    await Promise.all([
+      store.fetchStoreSettings(route.params.tenantId),
+      store.fetchMerchantDetail(route.params.tenantId),
+    ]);
+    toastStore.success(
+      parsed.data.isDemoStore
+        ? `Official demo store enabled (${demoModeLabels[parsed.data.demoMode] || parsed.data.demoMode})`
+        : "Official demo store flag removed",
+      "",
+    );
+  } catch (err) {
+    logger.error("Failed to update official demo store settings", err);
+  }
+}
 
 onMounted(async () => {
   try {
@@ -1117,6 +1219,137 @@ async function checkRetiredPlanEvent() {
                 <p class="mb-[0.4rem] text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">SEO Meta Description</p>
                 <p class="font-[500] text-[#000]">{{ store.storeSettings?.seo?.description || m.seoDescription || "—" }}</p>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== STOREFRONT GROWTH CONTROLS ===== -->
+      <div class="rounded-[8px] bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-[2rem] py-[1.4rem]">
+          <div class="flex items-center gap-[1rem]">
+            <span class="material-symbols-outlined text-primary">trending_up</span>
+            <h2 class="text-[1.6rem] font-[700] text-[#000]">Storefront Growth Controls</h2>
+          </div>
+          <NuxtLink
+            to="/dashboard/growth"
+            class="inline-flex items-center gap-[0.4rem] text-[1.3rem] font-[600] text-primary hover:underline"
+          >
+            <span>Open Growth Dashboard</span>
+            <span class="material-symbols-outlined text-[1.5rem]">arrow_forward</span>
+          </NuxtLink>
+        </div>
+
+        <div class="grid grid-cols-1 gap-[1.6rem] p-[2rem] md:grid-cols-2">
+          <!-- Paid White-Label Add-On -->
+          <div class="rounded-[8px] border border-slate-200 p-[1.6rem] flex flex-col justify-between gap-[1.2rem]">
+            <div>
+              <div class="flex items-center justify-between gap-[0.8rem]">
+                <h3 class="text-[1.4rem] font-[700] text-[#121212]">
+                  Hide &ldquo;Powered by ShopSynch&rdquo; badge (Paid Add-On)
+                </h3>
+                <span
+                  :class="
+                    hidePoweredByBadgeToggle
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-slate-100 text-slate-600'
+                  "
+                  class="inline-flex shrink-0 items-center rounded-full px-[1rem] py-[0.2rem] text-[1.15rem] font-[700]"
+                >
+                  {{ hidePoweredByBadgeToggle ? "Hidden (White-Label)" : "Visible" }}
+                </span>
+              </div>
+              <p class="mt-[0.6rem] text-[1.25rem] text-[#616161]">
+                Grants or revokes the paid white-label add-on that removes the &ldquo;Powered by ShopSynch&rdquo; badge from this merchant&rsquo;s storefront and customer emails regardless of plan tier.
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-100 pt-[1.2rem]">
+              <label class="inline-flex cursor-pointer items-center gap-[0.8rem] select-none">
+                <input
+                  :checked="hidePoweredByBadgeToggle"
+                  type="checkbox"
+                  class="h-[1.8rem] w-[1.8rem] rounded border-slate-300 text-primary focus:ring-primary"
+                  :disabled="growthStore.updatingPoweredByBadge"
+                  @change="handleTogglePoweredByBadge($event.target.checked)"
+                >
+                <span class="text-[1.3rem] font-[600] text-[#121212]">
+                  {{ hidePoweredByBadgeToggle ? "Badge is hidden" : "Hide badge on storefront & emails" }}
+                </span>
+              </label>
+              <span
+                v-if="growthStore.updatingPoweredByBadge"
+                class="inline-flex items-center gap-[0.4rem] text-[1.2rem] text-[#616161]"
+              >
+                <span class="material-symbols-outlined animate-spin text-[1.6rem] text-primary">progress_activity</span>
+                Saving...
+              </span>
+            </div>
+          </div>
+
+          <!-- Official Demo Store -->
+          <div class="rounded-[8px] border border-slate-200 p-[1.6rem] flex flex-col justify-between gap-[1.2rem]">
+            <div>
+              <div class="flex items-center justify-between gap-[0.8rem]">
+                <h3 class="text-[1.4rem] font-[700] text-[#121212]">
+                  Official Demo Store
+                </h3>
+                <span
+                  :class="
+                    isDemoStoreToggle
+                      ? 'bg-blue-100 text-blue-800'
+                      : 'bg-slate-100 text-slate-600'
+                  "
+                  class="inline-flex shrink-0 items-center rounded-full px-[1rem] py-[0.2rem] text-[1.15rem] font-[700]"
+                >
+                  {{ isDemoStoreToggle ? `Demo · ${demoModeLabels[demoModeSelection] || demoModeSelection}` : "Standard Store" }}
+                </span>
+              </div>
+              <p class="mt-[0.6rem] text-[1.25rem] text-[#616161]">
+                Flag this tenant as an official ShopSynch showcase storefront and assign its commerce mode.
+              </p>
+
+              <div class="mt-[1.2rem] space-y-[1rem]">
+                <label class="inline-flex cursor-pointer items-center gap-[0.8rem] select-none">
+                  <input
+                    v-model="isDemoStoreToggle"
+                    type="checkbox"
+                    class="h-[1.8rem] w-[1.8rem] rounded border-slate-300 text-primary focus:ring-primary"
+                    :disabled="growthStore.updatingDemoStore"
+                  >
+                  <span class="text-[1.3rem] font-[600] text-[#121212]">
+                    Enable Official Demo Store flag
+                  </span>
+                </label>
+
+                <div v-if="isDemoStoreToggle">
+                  <BaseSelectInput
+                    v-model="demoModeSelection"
+                    :options="demoModeSelectOptions"
+                    label="Demo Commerce Mode"
+                    :disabled="growthStore.updatingDemoStore"
+                  />
+                </div>
+
+                <p
+                  v-if="demoStoreValidationError"
+                  class="text-[1.25rem] font-[600] text-red-600"
+                >
+                  {{ demoStoreValidationError }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex justify-end border-t border-slate-100 pt-[1.2rem]">
+              <BaseButton
+                size="sm"
+                radius="8px"
+                variant="primary"
+                :loading="growthStore.updatingDemoStore"
+                @click="handleSaveDemoStore"
+              >
+                Save Demo Settings
+              </BaseButton>
             </div>
           </div>
         </div>
