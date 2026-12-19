@@ -17,6 +17,7 @@ const router = useRouter();
 const vfm = useVfm();
 const search = ref("");
 const classification = ref("REAL");
+const demoFilter = ref("");
 const funnelStep = ref("");
 const stalledDays = ref("");
 const complianceReviewStatus = ref("");
@@ -48,6 +49,14 @@ const classificationBadgeConfig = {
   TEST: { label: "Test", class: "bg-slate-200 text-slate-700" },
 };
 
+const demoModeLabels = {
+  RETAIL: "Retail",
+  BOOKING: "Booking",
+  PREORDER: "Preorder",
+  MADE_TO_ORDER: "Made to Order",
+  SCHEDULED_WINDOW: "Scheduled Window",
+};
+
 const tableHeader = [
   { title: "Merchant", accessor: "businessTradingName" },
   { title: "Owner & Contact", accessor: "ownerFullName" },
@@ -61,6 +70,7 @@ const tableHeader = [
 const params = computed(() => ({
   search: search.value || undefined,
   classification: classification.value || undefined,
+  isDemoStore: demoFilter.value || undefined,
   funnelStep: funnelStep.value || undefined,
   stalledDays: stalledDays.value ? Number(stalledDays.value) : undefined,
   complianceReviewStatus: complianceReviewStatus.value || undefined,
@@ -83,6 +93,13 @@ async function fetchMerchants(nextPage = page.value) {
 
 function applyFilters() {
   fetchMerchants(1);
+}
+
+function handleDemoFilterChange() {
+  if (demoFilter.value === "true" && classification.value === "REAL") {
+    classification.value = "INTERNAL";
+  }
+  applyFilters();
 }
 
 function changeLimit(nextLimit) {
@@ -138,6 +155,11 @@ async function exportStalledCsv() {
 
 function classificationBadge(value) {
   return classificationBadgeConfig[value] || classificationBadgeConfig.REAL;
+}
+
+function formatDemoBadge(mode) {
+  if (!mode) return "Demo";
+  return `Demo · ${demoModeLabels[mode] || mode}`;
 }
 
 function formatMerchantName(merchant) {
@@ -220,7 +242,7 @@ onMounted(fetchMerchants);
         </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-[1rem] sm:grid-cols-2 lg:grid-cols-7">
+      <div class="grid grid-cols-1 gap-[1rem] sm:grid-cols-2 lg:grid-cols-4">
         <input
           v-model="search"
           type="search"
@@ -237,6 +259,15 @@ onMounted(fetchMerchants);
           <option value="ALL">All Classifications</option>
           <option value="INTERNAL">Internal Only</option>
           <option value="TEST">Test / Smoke Only</option>
+        </select>
+        <select
+          v-model="demoFilter"
+          class="rounded-[8px] border border-slate-200 px-[1.2rem] py-[0.9rem]"
+          @change="handleDemoFilterChange"
+        >
+          <option value="">All Store Types</option>
+          <option value="true">Demo Stores Only</option>
+          <option value="false">Exclude Demo Stores</option>
         </select>
         <select
           v-model="funnelStep"
@@ -322,6 +353,12 @@ onMounted(fetchMerchants);
                 :title="row.classificationReason || ''"
               >
                 {{ classificationBadge(row.classification).label }}
+              </span>
+              <span
+                v-if="row.isDemoStore === true"
+                class="inline-flex items-center rounded-full bg-blue-100 px-[0.8rem] py-[0.15rem] text-[1.1rem] font-[700] text-blue-800"
+              >
+                {{ formatDemoBadge(row.demoMode) }}
               </span>
             </div>
             <p class="text-[1.2rem] text-dashboard_text_color">{{ row.code || row.slug || "N/A" }}</p>

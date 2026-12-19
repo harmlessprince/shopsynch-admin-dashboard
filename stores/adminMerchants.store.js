@@ -3,7 +3,10 @@ import { endpoints } from "~/utils/endpoints.js";
 import { useApiService } from "~/services/apiService.js";
 import { useToastStore } from "~/stores/toast.store.js";
 import { getPaginatedData } from "~/utils/helpers.js";
-import { generateLiveSubaccountPayloadSchema } from "~/schemas/merchantSchema.ts";
+import {
+    generateLiveSubaccountPayloadSchema,
+    registerMerchantPayloadSchema,
+} from "~/schemas/merchantSchema.ts";
 
 export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
     const { get, post, patch } = useApiService();
@@ -147,7 +150,8 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
     }
 
     async function registerMerchant(payload) {
-        return await post(endpoints.admin.merchants.register, payload, { forceMode: "live" });
+        const parsed = registerMerchantPayloadSchema.parse(payload);
+        return await post(endpoints.admin.merchants.register, parsed, { forceMode: "live" });
     }
 
     async function resetMerchantPassword(email) {

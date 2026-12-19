@@ -327,7 +327,10 @@ async function handleSaveDemoStore() {
         demoModeSelection.value = updated.demoMode;
       }
     }
-    await store.fetchStoreSettings(route.params.tenantId);
+    await Promise.all([
+      store.fetchStoreSettings(route.params.tenantId),
+      store.fetchMerchantDetail(route.params.tenantId),
+    ]);
     toastStore.success(
       parsed.data.isDemoStore
         ? `Official demo store enabled (${demoModeLabels[parsed.data.demoMode] || parsed.data.demoMode})`

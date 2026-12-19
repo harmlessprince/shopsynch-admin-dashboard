@@ -1,13 +1,7 @@
 <script setup>
 import DataTable from "~/components/table/DataTable.vue";
-import { endpoints } from "~/utils/endpoints.js";
-import { useApiService } from "~/services/apiService.js";
 import { formatDateTime, logger } from "~/utils/helpers.js";
-import {
-  DEMO_MODES,
-  PRICING_FEEDBACK_REASONS,
-  UpdateDemoStorePayloadSchema,
-} from "~/schemas/growth.schema";
+import { PRICING_FEEDBACK_REASONS } from "~/schemas/growth.schema";
 
 definePageMeta({
   layout: "dashboard",
@@ -21,7 +15,6 @@ useHead({
 
 const growthStore = useGrowthStore();
 const toastStore = useToastStore();
-const { get } = useApiService();
 
 const activeTab = ref("pricing-feedback");
 
@@ -54,14 +47,6 @@ const reasonConfig = {
   },
 };
 
-const demoModeConfig = {
-  RETAIL: { label: "Retail", badge: "bg-blue-100 text-blue-800" },
-  BOOKING: { label: "Booking", badge: "bg-emerald-100 text-emerald-800" },
-  PREORDER: { label: "Preorder", badge: "bg-amber-100 text-amber-800" },
-  MADE_TO_ORDER: { label: "Made to Order", badge: "bg-purple-100 text-purple-800" },
-  SCHEDULED_WINDOW: { label: "Scheduled Window", badge: "bg-indigo-100 text-indigo-800" },
-};
-
 const surfaceLabels = {
   footer: "Storefront Footer",
   order_success: "Order Success Page",
@@ -86,23 +71,11 @@ const reasonFilterOptions = [
   })),
 ];
 
-const demoModeOptions = DEMO_MODES.map((mode) => ({
-  label: demoModeConfig[mode]?.label || mode,
-  value: mode,
-}));
-
 function getReasonMeta(code) {
   return reasonConfig[code] || {
     label: code || "Unknown",
     badge: "bg-slate-100 text-slate-700",
     bar: "bg-slate-500",
-  };
-}
-
-function getDemoModeMeta(mode) {
-  return demoModeConfig[mode] || {
-    label: mode || "Unassigned",
-    badge: "bg-slate-100 text-slate-700",
   };
 }
 
@@ -197,123 +170,7 @@ async function copyContact(value) {
   }
 }
 
-// ===== Tab 2: Official Demo Stores =====
-const demoStoresHeaders = [
-  { title: "Business & Slug", accessor: "businessName" },
-  { title: "Demo Mode", accessor: "demoMode" },
-  { title: "Storefront Preview", accessor: "storefrontUrl" },
-  { title: "Actions", accessor: "_action" },
-];
-
-const showDemoStoreModal = ref(false);
-const editingDemoStore = ref(null);
-const demoStoreForm = reactive({
-  tenantId: "",
-  demoMode: "RETAIL",
-});
-const demoStoreFormError = ref("");
-
-const merchantOptions = ref([]);
-const merchantSearchLoading = ref(false);
-const merchantCustomValue = ref("");
-
-async function searchMerchants(query = "") {
-  merchantSearchLoading.value = true;
-  try {
-    const params = { page: 0, limit: 25 };
-    if (query) params.search = query;
-    const response = await get(endpoints.admin.merchants.list, params, { forceMode: "live" });
-    const data = response?.data;
-    const list = Array.isArray(data)
-      ? data
-      : data?.items || data?.merchants || data?.tenants || data?.content || [];
-    merchantOptions.value = list.map((merchant) => {
-      const id = merchant.tenantId || merchant.id;
-      const name = merchant.businessTradingName || merchant.businessName || merchant.name || merchant.slug || id;
-      const slug = merchant.slug ? ` (${merchant.slug})` : "";
-      return {
-        label: `${name}${slug}`,
-        value: id,
-      };
-    });
-  } catch (err) {
-    logger.error("Failed to search merchants for demo store modal", err);
-  } finally {
-    merchantSearchLoading.value = false;
-  }
-}
-
-function openAddDemoStoreModal() {
-  editingDemoStore.value = null;
-  demoStoreForm.tenantId = "";
-  demoStoreForm.demoMode = "RETAIL";
-  merchantCustomValue.value = "";
-  demoStoreFormError.value = "";
-  showDemoStoreModal.value = true;
-  if (!merchantOptions.value.length) {
-    searchMerchants("");
-  }
-}
-
-function openEditDemoStoreModal(storeRow) {
-  editingDemoStore.value = storeRow;
-  demoStoreForm.tenantId = storeRow.tenantId;
-  demoStoreForm.demoMode = storeRow.demoMode || "RETAIL";
-  demoStoreFormError.value = "";
-  showDemoStoreModal.value = true;
-}
-
-function handleCreateCustomTenantId(rawTenantId) {
-  const cleaned = String(rawTenantId || "").trim();
-  if (!cleaned) return;
-  demoStoreForm.tenantId = cleaned;
-  merchantCustomValue.value = cleaned;
-}
-
-async function submitDemoStoreModal() {
-  demoStoreFormError.value = "";
-  const targetTenantId = String(demoStoreForm.tenantId || merchantCustomValue.value || "").trim();
-  if (!targetTenantId) {
-    demoStoreFormError.value = "Select a merchant or enter a Tenant ID.";
-    return;
-  }
-
-  const parsed = UpdateDemoStorePayloadSchema.safeParse({
-    isDemoStore: true,
-    demoMode: demoStoreForm.demoMode || null,
-  });
-
-  if (!parsed.success) {
-    demoStoreFormError.value = parsed.error.issues[0]?.message || "Invalid demo store settings.";
-    return;
-  }
-
-  try {
-    await growthStore.updateTenantDemoStore(targetTenantId, parsed.data);
-    toastStore.success(
-      editingDemoStore.value ? "Demo store mode updated" : "Merchant flagged as official demo store",
-      "",
-    );
-    showDemoStoreModal.value = false;
-    await growthStore.fetchDemoStores();
-  } catch (err) {
-    logger.error("Failed to update demo store", err);
-  }
-}
-
-async function removeDemoStoreFlag(storeRow) {
-  try {
-    await growthStore.updateTenantDemoStore(storeRow.tenantId, {
-      isDemoStore: false,
-      demoMode: null,
-    });
-    toastStore.success(`Removed demo store flag from ${storeRow.businessName || storeRow.slug}`, "");
-  } catch (err) {
-    logger.error("Failed to remove demo store flag", err);
-  }
-}
-
-// ===== Tab 3: Storefront Attribution =====
+// ===== Tab 2: Storefront Attribution =====
 const topMerchantsHeaders = [
   { title: "Rank", accessor: "rank" },
   { title: "Merchant Slug", accessor: "merchantSlug" },
@@ -351,8 +208,6 @@ async function refreshActiveTab() {
       page: growthStore.pricingFeedbackPagination.page,
       includeSummary: true,
     });
-  } else if (activeTab.value === "demo-stores") {
-    await growthStore.fetchDemoStores();
   } else if (activeTab.value === "attribution") {
     await growthStore.fetchStorefrontAttributionSummary();
   }
@@ -360,9 +215,7 @@ async function refreshActiveTab() {
 
 watch(activeTab, async (tab) => {
   try {
-    if (tab === "demo-stores" && !growthStore.demoStores.length) {
-      await growthStore.fetchDemoStores();
-    } else if (tab === "attribution" && !growthStore.storefrontAttributionSummary) {
+    if (tab === "attribution" && !growthStore.storefrontAttributionSummary) {
       await growthStore.fetchStorefrontAttributionSummary();
     }
   } catch (err) {
@@ -374,7 +227,6 @@ onMounted(async () => {
   try {
     await Promise.all([
       loadPricingFeedback({ page: 0, includeSummary: true }),
-      growthStore.fetchDemoStores(),
       growthStore.fetchStorefrontAttributionSummary(),
     ]);
   } catch (err) {
@@ -391,7 +243,7 @@ onMounted(async () => {
         <div>
           <h1 class="text-[2.2rem] font-[700] text-[#121212]">Growth &amp; Acquisition</h1>
           <p class="mt-[0.4rem] text-[1.4rem] text-[#616161]">
-            Monitor pricing exit-intent objections, manage official showcase demo stores, and track storefront-referred signups.
+            Monitor pricing exit-intent objections and track storefront-referred signups.
           </p>
         </div>
         <BaseButton
@@ -401,7 +253,6 @@ onMounted(async () => {
           :loading="
             growthStore.summaryLoading ||
               growthStore.feedbackLoading ||
-              growthStore.demoStoresLoading ||
               growthStore.attributionLoading
           "
           @click="refreshActiveTab"
@@ -418,14 +269,6 @@ onMounted(async () => {
           @click="activeTab = 'pricing-feedback'"
         >
           Pricing Exit-Intent &amp; Leads ({{ totalSubmissions }})
-        </BaseButton>
-        <BaseButton
-          size="sm"
-          radius="8px"
-          :variant="activeTab === 'demo-stores' ? 'primary' : 'outline'"
-          @click="activeTab = 'demo-stores'"
-        >
-          Demo Stores ({{ growthStore.demoStores.length }})
         </BaseButton>
         <BaseButton
           size="sm"
@@ -678,92 +521,7 @@ onMounted(async () => {
       </section>
     </template>
 
-    <!-- ===== TAB 2: OFFICIAL DEMO STORES ===== -->
-    <template v-else-if="activeTab === 'demo-stores'">
-      <section class="overflow-hidden rounded-[8px] bg-white shadow-sm">
-        <DataTable
-          title="Official Demo Stores"
-          subtitle="Showcase storefronts featured across ShopSynch onboarding and marketing surfaces."
-          :table-header="demoStoresHeaders"
-          :table-data="growthStore.demoStores"
-          :loading="growthStore.demoStoresLoading"
-          :has-pagination="false"
-          empty-state-title="No official demo stores configured"
-          empty-state-description="Flag a tenant as an official demo store to power interactive storefront showcases."
-        >
-          <template #toolbar-actions>
-            <BaseButton
-              size="sm"
-              radius="8px"
-              variant="primary"
-              @click="openAddDemoStoreModal"
-            >
-              + Flag Demo Store
-            </BaseButton>
-          </template>
-
-          <template #cell(businessName)="{ row }">
-            <div>
-              <NuxtLink
-                :to="`/dashboard/merchants/${row.tenantId}`"
-                class="font-[700] text-primary hover:underline"
-              >
-                {{ row.businessName || row.slug || row.tenantId }}
-              </NuxtLink>
-              <p class="text-[1.2rem] text-[#616161] font-mono">
-                {{ row.slug || "—" }} · {{ row.tenantId }}
-              </p>
-            </div>
-          </template>
-
-          <template #cell(demoMode)="{ row }">
-            <span
-              :class="getDemoModeMeta(row.demoMode).badge"
-              class="inline-flex items-center rounded-full px-[1rem] py-[0.3rem] text-[1.2rem] font-[600]"
-            >
-              {{ getDemoModeMeta(row.demoMode).label }}
-            </span>
-          </template>
-
-          <template #cell(storefrontUrl)="{ row }">
-            <a
-              v-if="row.storefrontUrl"
-              :href="row.storefrontUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center gap-[0.4rem] text-[1.3rem] font-[600] text-primary hover:underline"
-            >
-              <span>{{ row.storefrontUrl }}</span>
-              <span class="material-symbols-outlined text-[1.6rem]">open_in_new</span>
-            </a>
-            <span v-else class="text-slate-400">&mdash;</span>
-          </template>
-
-          <template #cell(_action)="{ row }">
-            <div class="flex items-center gap-[0.8rem]">
-              <button
-                type="button"
-                class="rounded-[6px] border border-slate-200 px-[1rem] py-[0.4rem] text-[1.25rem] font-[600] text-[#121212] hover:bg-slate-50 cursor-pointer"
-                :disabled="growthStore.updatingDemoStore"
-                @click="openEditDemoStoreModal(row)"
-              >
-                Change Mode
-              </button>
-              <button
-                type="button"
-                class="rounded-[6px] border border-red-200 bg-red-50 px-[1rem] py-[0.4rem] text-[1.25rem] font-[600] text-red-700 hover:bg-red-100 cursor-pointer"
-                :disabled="growthStore.updatingDemoStore"
-                @click="removeDemoStoreFlag(row)"
-              >
-                Remove
-              </button>
-            </div>
-          </template>
-        </DataTable>
-      </section>
-    </template>
-
-    <!-- ===== TAB 3: STOREFRONT ATTRIBUTION ===== -->
+    <!-- ===== TAB 2: STOREFRONT ATTRIBUTION ===== -->
     <template v-else-if="activeTab === 'attribution'">
       <section class="grid grid-cols-1 gap-[1.6rem] md:grid-cols-3">
         <div class="rounded-[8px] bg-white p-[2rem] shadow-sm border border-slate-100">
@@ -897,99 +655,5 @@ onMounted(async () => {
         </DataTable>
       </section>
     </template>
-
-    <!-- ===== MODAL: FLAG / EDIT OFFICIAL DEMO STORE ===== -->
-    <div
-      v-if="showDemoStoreModal"
-      class="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 p-[1.6rem]"
-      @click.self="showDemoStoreModal = false"
-    >
-      <div class="w-full max-w-[52rem] rounded-[12px] bg-white p-[2.4rem] shadow-xl">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-[1.4rem]">
-          <div>
-            <h2 class="text-[1.8rem] font-[700] text-[#121212]">
-              {{ editingDemoStore ? "Update Demo Store Mode" : "Flag Official Demo Store" }}
-            </h2>
-            <p class="mt-[0.2rem] text-[1.3rem] text-[#616161]">
-              {{
-                editingDemoStore
-                  ? `Change the showcase commerce mode for ${editingDemoStore.businessName || editingDemoStore.slug}.`
-                  : "Search for a merchant or paste a Tenant ID to register it as an official demo store."
-              }}
-            </p>
-          </div>
-          <button
-            type="button"
-            class="rounded-full p-[0.4rem] text-slate-500 hover:bg-slate-100 cursor-pointer"
-            @click="showDemoStoreModal = false"
-          >
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
-
-        <div class="mt-[2rem] space-y-[1.6rem]">
-          <div v-if="!editingDemoStore">
-            <SearchableSelectInput
-              v-model="demoStoreForm.tenantId"
-              v-model:custom-value="merchantCustomValue"
-              :options="merchantOptions"
-              label="Merchant / Tenant ID"
-              placeholder="Search merchants by name or slug..."
-              search-placeholder="Type merchant name, slug, or paste Tenant ID..."
-              :remote-search="true"
-              :loading="merchantSearchLoading"
-              :allow-create="true"
-              create-label="Use Tenant ID"
-              @search="searchMerchants"
-              @create="handleCreateCustomTenantId"
-            />
-          </div>
-
-          <div v-else class="rounded-[8px] border border-slate-200 bg-slate-50 p-[1.2rem]">
-            <p class="text-[1.1rem] font-[600] uppercase tracking-wider text-[#616161]">Selected Tenant</p>
-            <p class="mt-[0.2rem] font-[700] text-[#121212]">
-              {{ editingDemoStore.businessName || editingDemoStore.slug }}
-            </p>
-            <p class="font-mono text-[1.2rem] text-[#616161]">{{ editingDemoStore.tenantId }}</p>
-          </div>
-
-          <div>
-            <BaseSelectInput
-              v-model="demoStoreForm.demoMode"
-              :options="demoModeOptions"
-              label="Demo Commerce Mode"
-            />
-          </div>
-
-          <p
-            v-if="demoStoreFormError"
-            class="rounded-[8px] border border-red-200 bg-red-50 px-[1.2rem] py-[0.8rem] text-[1.3rem] font-[600] text-red-700"
-          >
-            {{ demoStoreFormError }}
-          </p>
-        </div>
-
-        <div class="mt-[2.4rem] flex items-center justify-end gap-[1rem] border-t border-slate-100 pt-[1.6rem]">
-          <BaseButton
-            size="sm"
-            radius="8px"
-            variant="outline"
-            :disabled="growthStore.updatingDemoStore"
-            @click="showDemoStoreModal = false"
-          >
-            Cancel
-          </BaseButton>
-          <BaseButton
-            size="sm"
-            radius="8px"
-            variant="primary"
-            :loading="growthStore.updatingDemoStore"
-            @click="submitDemoStoreModal"
-          >
-            {{ editingDemoStore ? "Save Mode" : "Flag as Demo Store" }}
-          </BaseButton>
-        </div>
-      </div>
-    </div>
   </div>
 </template>

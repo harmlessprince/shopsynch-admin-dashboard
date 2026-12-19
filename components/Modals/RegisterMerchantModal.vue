@@ -99,16 +99,16 @@
                 <code class="flex-1 rounded-[8px] bg-white border border-green-300 px-[1.2rem] py-[0.9rem] text-[1.4rem] font-[600] text-[#1B1B19] break-all">{{ createdPassword }}</code>
                 <button
                   type="button"
-                  @click="copyPassword"
                   class="px-[1.4rem] py-[0.9rem] rounded-[8px] bg-green-600 text-white text-[1.3rem] font-[600] hover:bg-green-700 transition-colors cursor-pointer shrink-0"
+                  @click="copyPassword"
                 >
                   {{ copied ? "Copied" : "Copy" }}
                 </button>
               </div>
               <button
                 type="button"
-                @click="handleClose(close)"
                 class="mt-4 px-[2rem] py-[0.9rem] rounded-[8px] bg-primary text-white text-[1.4rem] font-[700] hover:bg-primary/90 transition-colors cursor-pointer"
+                @click="handleClose(close)"
               >
                 Done
               </button>
@@ -117,23 +117,25 @@
 
           <Form
             v-if="outcome !== 'CREATED'"
+            v-slot="{ values, setFieldValue }"
             :validation-schema="registerMerchantSchema"
-            @submit="(values, actions) => handleSubmit(values, actions, close)"
+            :initial-values="initialFormValues"
             class="flex flex-col gap-y-[1.6rem]"
+            @submit="(formValues, actions) => handleSubmit(formValues, actions)"
           >
             <!-- Owner Name -->
             <div>
               <label class="block font-[600] text-[1.4rem] text-[#1B1B19] mb-[0.6rem]">
                 Owner Full Name <span class="text-rose-500">*</span>
               </label>
-              <Field name="ownerName" v-slot="{ field, errors }">
+              <Field v-slot="{ field, errors }" name="ownerName">
                 <input
                   v-bind="field"
                   type="text"
                   placeholder="e.g. John Doe"
                   class="w-full h-[44px] rounded-[8px] border px-[1.4rem] text-[1.4rem] text-[#1B1B19] outline-none transition-colors"
                   :class="errors.length ? 'border-rose-400 bg-rose-50' : 'border-[#E0E0E0] focus:border-primary'"
-                />
+                >
                 <span v-if="errors.length" class="text-[1.2rem] text-rose-500 mt-1 block">{{ errors[0] }}</span>
               </Field>
             </div>
@@ -143,14 +145,14 @@
               <label class="block font-[600] text-[1.4rem] text-[#1B1B19] mb-[0.6rem]">
                 Owner Email Address <span class="text-rose-500">*</span>
               </label>
-              <Field name="ownerEmail" v-slot="{ field, errors }">
+              <Field v-slot="{ field, errors }" name="ownerEmail">
                 <input
                   v-bind="field"
                   type="email"
                   placeholder="e.g. merchant@example.com"
                   class="w-full h-[44px] rounded-[8px] border px-[1.4rem] text-[1.4rem] text-[#1B1B19] outline-none transition-colors"
                   :class="errors.length ? 'border-rose-400 bg-rose-50' : 'border-[#E0E0E0] focus:border-primary'"
-                />
+                >
                 <span v-if="errors.length" class="text-[1.2rem] text-rose-500 mt-1 block">{{ errors[0] }}</span>
               </Field>
             </div>
@@ -160,14 +162,14 @@
               <label class="block font-[600] text-[1.4rem] text-[#1B1B19] mb-[0.6rem]">
                 Business / Store Name <span class="text-rose-500">*</span>
               </label>
-              <Field name="businessName" v-slot="{ field, errors }">
+              <Field v-slot="{ field, errors }" name="businessName">
                 <input
                   v-bind="field"
                   type="text"
                   placeholder="e.g. Acme Superstore"
                   class="w-full h-[44px] rounded-[8px] border px-[1.4rem] text-[1.4rem] text-[#1B1B19] outline-none transition-colors"
                   :class="errors.length ? 'border-rose-400 bg-rose-50' : 'border-[#E0E0E0] focus:border-primary'"
-                />
+                >
                 <span v-if="errors.length" class="text-[1.2rem] text-rose-500 mt-1 block">{{ errors[0] }}</span>
               </Field>
             </div>
@@ -184,14 +186,82 @@
                   type="text"
                   placeholder="Set a password or click Generate"
                   class="flex-1 h-[44px] rounded-[8px] border border-[#E0E0E0] px-[1.4rem] text-[1.4rem] text-[#1B1B19] outline-none transition-colors focus:border-primary"
-                />
+                >
                 <button
                   type="button"
-                  @click="generatePassword"
                   class="px-[1.4rem] rounded-[8px] border border-primary text-primary text-[1.3rem] font-[600] hover:bg-primary/5 transition-colors cursor-pointer"
+                  @click="generatePassword"
                 >
                   Generate
                 </button>
+              </div>
+            </div>
+
+            <!-- Storefront Options -->
+            <div class="rounded-[8px] border border-[#E0E0E0] bg-[#FAFAFA] p-[1.6rem] space-y-[1.4rem]">
+              <div>
+                <h3 class="font-[700] text-[1.4rem] text-[#1B1B19]">Storefront Options</h3>
+                <p class="text-[1.2rem] text-[#616161] mt-[0.2rem]">
+                  Optional showcase and white-label flags applied when creating the store.
+                </p>
+              </div>
+
+              <!-- Official Demo Store -->
+              <div class="space-y-[1rem]">
+                <Field v-slot="{ field }" name="isDemoStore" type="checkbox" :value="true" :unchecked-value="false">
+                  <label class="flex items-start gap-[1rem] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      :checked="Boolean(values.isDemoStore)"
+                      class="mt-[0.2rem] h-[1.8rem] w-[1.8rem] rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+                      @change="
+                        (event) => {
+                          const checked = Boolean(event.target.checked);
+                          field.onChange(checked);
+                          if (!checked) {
+                            setFieldValue('demoMode', '');
+                          }
+                        }
+                      "
+                    >
+                    <span>
+                      <span class="block font-[600] text-[1.4rem] text-[#1B1B19]">Official Demo Store</span>
+                      <span class="block text-[1.2rem] text-[#616161]">
+                        Automatically classifies this store as an Internal merchant.
+                      </span>
+                    </span>
+                  </label>
+                </Field>
+
+                <div v-if="values.isDemoStore" class="pl-[2.8rem]">
+                  <Field v-slot="{ field, errors }" name="demoMode">
+                    <BaseSelectInput
+                      :model-value="field.value || ''"
+                      :options="demoModeOptions"
+                      label="Demo Mode *"
+                      placeholder="Select a demo mode"
+                      :error="errors[0]"
+                      @update:model-value="field.onChange($event)"
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              <!-- Hide Powered by ShopSynch Badge -->
+              <div class="border-t border-[#E0E0E0] pt-[1.2rem]">
+                <Field v-slot="{ field }" name="hidePoweredByBadge" type="checkbox" :value="true" :unchecked-value="false">
+                  <label class="flex items-start gap-[1rem] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      :checked="Boolean(values.hidePoweredByBadge)"
+                      class="mt-[0.2rem] h-[1.8rem] w-[1.8rem] rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+                      @change="(event) => field.onChange(Boolean(event.target.checked))"
+                    >
+                    <span class="font-[600] text-[1.4rem] text-[#1B1B19]">
+                      Hide &ldquo;Powered by ShopSynch&rdquo; badge (Paid Add-On)
+                    </span>
+                  </label>
+                </Field>
               </div>
             </div>
 
@@ -225,6 +295,7 @@
 import { VueFinalModal, useVfm } from "vue-final-modal";
 import { Form, Field } from "vee-validate";
 import { registerMerchantSchema } from "~/schemas/merchantSchema";
+import { DEMO_MODES } from "~/schemas/growth.schema";
 import { useAdminMerchantsStore } from "~/stores/adminMerchants.store.js";
 import { useToastStore } from "~/stores/toast.store.js";
 
@@ -233,6 +304,28 @@ const emit = defineEmits(["registered", "closed"]);
 const adminMerchantsStore = useAdminMerchantsStore();
 const toastStore = useToastStore();
 const vfm = useVfm();
+
+const initialFormValues = {
+  ownerName: "",
+  ownerEmail: "",
+  businessName: "",
+  isDemoStore: false,
+  demoMode: "",
+  hidePoweredByBadge: false,
+};
+
+const demoModeLabels = {
+  RETAIL: "Retail",
+  BOOKING: "Booking",
+  PREORDER: "Preorder",
+  MADE_TO_ORDER: "Made to Order",
+  SCHEDULED_WINDOW: "Scheduled Window",
+};
+
+const demoModeOptions = DEMO_MODES.map((mode) => ({
+  label: demoModeLabels[mode] || mode,
+  value: mode,
+}));
 
 const isSubmitting = ref(false);
 const outcome = ref(null);
@@ -278,7 +371,7 @@ async function copyPassword() {
   }
 }
 
-async function handleSubmit(values, { resetForm } = {}, close) {
+async function handleSubmit(values, { resetForm } = {}) {
   if (isSubmitting.value) return;
 
   isSubmitting.value = true;
@@ -291,6 +384,9 @@ async function handleSubmit(values, { resetForm } = {}, close) {
       ownerEmail: values.ownerEmail.trim(),
       businessName: values.businessName.trim(),
       password: password.value.trim() || undefined,
+      isDemoStore: Boolean(values.isDemoStore),
+      demoMode: values.isDemoStore ? (values.demoMode || undefined) : undefined,
+      hidePoweredByBadge: Boolean(values.hidePoweredByBadge),
     });
 
     const result = response?.data;
