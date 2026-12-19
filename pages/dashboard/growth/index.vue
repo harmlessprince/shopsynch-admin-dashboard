@@ -67,10 +67,16 @@ const surfaceLabels = {
   order_success: "Order Success Page",
   track_order: "Track Order Page",
   payment_link: "Payment Link",
+  booking: "Booking Page",
   receipt_email: "Receipt Email",
   demo_store: "Official Demo Store",
   store_not_found: "Store Not Found",
+  store_paused: "Paused Storefront",
 };
+
+function isSafeHttpUrl(url) {
+  return typeof url === "string" && /^https?:\/\//i.test(url.trim());
+}
 
 const reasonFilterOptions = [
   { label: "All reasons", value: "" },
@@ -223,7 +229,7 @@ async function searchMerchants(query = "") {
       : data?.items || data?.merchants || data?.tenants || data?.content || [];
     merchantOptions.value = list.map((merchant) => {
       const id = merchant.tenantId || merchant.id;
-      const name = merchant.businessName || merchant.name || merchant.slug || id;
+      const name = merchant.businessTradingName || merchant.businessName || merchant.name || merchant.slug || id;
       const slug = merchant.slug ? ` (${merchant.slug})` : "";
       return {
         label: `${name}${slug}`,
@@ -638,8 +644,8 @@ onMounted(async () => {
                 {{ [row.utmSource, row.utmMedium, row.utmCampaign].filter(Boolean).join(" / ") }}
               </p>
               <a
-                v-if="row.pageUrl"
-                :href="row.pageUrl"
+                v-if="isSafeHttpUrl(row.pageUrl)"
+                :href="row.pageUrl.trim()"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="block truncate text-[1.2rem] text-primary hover:underline"
@@ -647,6 +653,13 @@ onMounted(async () => {
               >
                 {{ row.pageUrl }}
               </a>
+              <span
+                v-else-if="row.pageUrl"
+                class="block truncate text-[1.2rem] text-slate-600"
+                :title="row.pageUrl"
+              >
+                {{ row.pageUrl }}
+              </span>
               <span
                 v-if="!row.utmSource && !row.utmMedium && !row.utmCampaign && !row.pageUrl"
                 class="text-slate-400"
@@ -674,7 +687,7 @@ onMounted(async () => {
           :table-header="demoStoresHeaders"
           :table-data="growthStore.demoStores"
           :loading="growthStore.demoStoresLoading"
-          :show-pagination="false"
+          :has-pagination="false"
           empty-state-title="No official demo stores configured"
           empty-state-description="Flag a tenant as an official demo store to power interactive storefront showcases."
         >
@@ -850,7 +863,7 @@ onMounted(async () => {
           :table-header="topMerchantsHeaders"
           :table-data="topReferringMerchants"
           :loading="growthStore.attributionLoading"
-          :show-pagination="false"
+          :has-pagination="false"
           empty-state-title="No referring merchants yet"
           empty-state-description="Merchants whose storefronts refer new signups will be ranked here."
         >
