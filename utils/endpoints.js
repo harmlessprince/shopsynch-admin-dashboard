@@ -80,6 +80,8 @@ export const endpoints = {
             list: "/v1/admin/merchants",
             preview: "/v1/admin/merchants/:tenantId/preview",
             register: "/v1/admin/merchants",
+            demoAccountDefaults: "/v1/admin/merchants/demo-accounts/defaults",
+            createDemoAccount: "/v1/admin/merchants/demo-accounts",
             resetPassword: "/v1/admin/merchants/reset-password",
             complianceQueue: "/v1/admin/merchants/compliance-queue",
             detail: "/v1/admin/merchants/:tenantId",
