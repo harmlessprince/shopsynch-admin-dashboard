@@ -4,6 +4,7 @@ import { useVfm } from "vue-final-modal";
 import DataTable from "~/components/table/DataTable.vue";
 import SendReminderModal from "~/components/Modals/SendReminderModal.vue";
 import RegisterMerchantModal from "~/components/Modals/RegisterMerchantModal.vue";
+import CreateDemoAccountModal from "~/components/Modals/CreateDemoAccountModal.vue";
 
 definePageMeta({
   layout: "dashboard",
@@ -225,6 +226,14 @@ onMounted(fetchMerchants);
           >
             <span class="material-symbols-outlined text-[1.8rem]">download</span>
             <span>{{ exportingCsv ? "Exporting..." : "Export Stalled CSV" }}</span>
+          </button>
+          <button
+            data-testid="open-create-demo-account-modal"
+            class="rounded-[8px] border border-primary bg-white px-[1.6rem] py-[0.9rem] font-[700] text-primary flex items-center gap-2 hover:bg-primary/5 transition-colors w-fit"
+            @click="vfm.open('createDemoAccountModal')"
+          >
+            <span class="material-symbols-outlined text-[1.8rem]">science</span>
+            <span>Create Demo Account</span>
           </button>
           <button
             data-testid="open-register-merchant-modal"
@@ -482,6 +491,10 @@ onMounted(fetchMerchants);
 
       <RegisterMerchantModal
         @registered="fetchMerchants()"
+      />
+
+      <CreateDemoAccountModal
+        @created="fetchMerchants()"
       />
     </ClientOnly>
   </div>
