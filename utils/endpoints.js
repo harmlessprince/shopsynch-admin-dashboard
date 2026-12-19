@@ -420,5 +420,13 @@ export const endpoints = {
             backfillAll: "/v1/admin/visual-search/backfill/all",
             processBackfill: "/v1/admin/visual-search/backfill/process",
         },
+        growth: {
+            pricingFeedbackSummary: "/v1/admin/pricing-feedback/summary",
+            pricingFeedbackList: "/v1/admin/pricing-feedback",
+            demoStores: "/v1/admin/demo-stores",
+            updateDemoStore: "/v1/admin/tenants/:tenantId/demo-store",
+            updatePoweredByBadge: "/v1/admin/tenants/:tenantId/powered-by-badge",
+            storefrontAttributionSummary: "/v1/admin/attribution/storefront-summary",
+        },
     },
 }
