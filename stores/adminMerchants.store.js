@@ -154,6 +154,19 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
         return await post(endpoints.admin.merchants.register, parsed, { forceMode: "live" });
     }
 
+    async function fetchDemoAccountDefaults(registrationType, demoMode) {
+        const response = await get(
+            endpoints.admin.merchants.demoAccountDefaults,
+            { registrationType, demoMode },
+            { forceMode: "live" },
+        );
+        return response?.data ?? null;
+    }
+
+    async function createDemoAccount(payload) {
+        return await post(endpoints.admin.merchants.createDemoAccount, payload, { forceMode: "live" });
+    }
+
     async function resetMerchantPassword(email) {
         return await post(endpoints.admin.merchants.resetPassword, { email }, { forceMode: "live" });
     }
@@ -397,6 +410,8 @@ export const useAdminMerchantsStore = defineStore("adminMerchantsStore", () => {
         fetchMerchantDeliveryLogs,
         sendOnboardingReminder,
         registerMerchant,
+        fetchDemoAccountDefaults,
+        createDemoAccount,
         resetMerchantPassword,
         completeCompliance,
         updateBusinessProfile,
