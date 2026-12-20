@@ -40,17 +40,34 @@
               'flex items-center gap-[0.8rem] py-[1.4rem] px-[1.2rem] text-[1.4rem] font-[600] border-b-2 transition-colors cursor-pointer',
               activeTab === tab.id
                 ? 'border-primary text-primary'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                : stepErrorCount(tab.id) > 0
+                  ? 'border-rose-400 text-rose-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'
             ]"
-            @click="activeTab = tab.id"
+            @click="selectTab(tab.id)"
           >
             <span class="material-symbols-outlined text-[1.8rem]">{{ tab.icon }}</span>
             <span>{{ tab.label }}</span>
+            <span
+              v-if="stepErrorCount(tab.id) > 0"
+              class="ml-[0.2rem] inline-flex h-[1.8rem] min-w-[1.8rem] items-center justify-center rounded-full bg-rose-600 px-[0.5rem] text-[1.1rem] font-[700] text-white"
+            >
+              {{ stepErrorCount(tab.id) }}
+            </span>
           </button>
         </div>
 
         <!-- Form Body -->
-        <form class="p-[2.4rem] flex flex-col gap-y-[2rem]" @submit.prevent="handleSubmit(close)">
+        <form novalidate class="p-[2.4rem] flex flex-col gap-y-[2rem]" @submit.prevent="handleSubmit(close)">
+          <div
+            v-if="currentStepErrorCount > 0"
+            role="alert"
+            class="rounded-[8px] border border-rose-300 bg-rose-50 px-[1.4rem] py-[1rem] text-[1.3rem] text-rose-800 flex items-start gap-[0.8rem]"
+          >
+            <span class="material-symbols-outlined text-[1.8rem] text-rose-600 shrink-0 mt-[0.1rem]">error</span>
+            <span>Please fix the {{ currentStepErrorCount }} {{ currentStepErrorCount === 1 ? 'error' : 'errors' }} highlighted below before continuing.</span>
+          </div>
+
           <!-- TAB 1: Business Profile -->
           <div v-show="activeTab === 'profile'" class="space-y-[1.6rem]">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-[1.6rem]">
@@ -62,9 +79,11 @@
                   v-model="form.businessProfile.businessTradingName"
                   type="text"
                   placeholder="e.g. Acme Stores"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.profile.businessTradingName)"
                 >
+                <p v-if="stepErrors.profile.businessTradingName" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.businessTradingName }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -73,12 +92,14 @@
                 </label>
                 <select
                   v-model="form.businessProfile.businessType"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none bg-white"
-                  required
+                  :class="[inputClass(stepErrors.profile.businessType), 'bg-white']"
                 >
                   <option value="starter">Starter Business (Unregistered)</option>
                   <option value="registered">Registered Business (CAC)</option>
                 </select>
+                <p v-if="stepErrors.profile.businessType" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.businessType }}
+                </p>
               </div>
 
               <div v-if="form.businessProfile.businessType === 'registered'" class="flex flex-col gap-y-[0.6rem]">
@@ -89,9 +110,11 @@
                   v-model="form.businessProfile.businessRegistrationNumber"
                   type="text"
                   placeholder="e.g. RC-1234567"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.profile.businessRegistrationNumber)"
                 >
+                <p v-if="stepErrors.profile.businessRegistrationNumber" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.businessRegistrationNumber }}
+                </p>
               </div>
 
               <div v-if="form.businessProfile.businessType === 'registered'" class="flex flex-col gap-y-[0.6rem]">
@@ -102,9 +125,11 @@
                   v-model="form.businessProfile.businessTaxIdNumber"
                   type="text"
                   placeholder="e.g. TIN-98765432"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.profile.businessTaxIdNumber)"
                 >
+                <p v-if="stepErrors.profile.businessTaxIdNumber" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.businessTaxIdNumber }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -113,8 +138,11 @@
                   v-model="form.businessProfile.industry"
                   type="text"
                   placeholder="e.g. Retail, Fashion, Electronics"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.profile.industry)"
                 >
+                <p v-if="stepErrors.profile.industry" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.industry }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -123,15 +151,18 @@
                   v-model="form.businessProfile.businessExpectedMonthlyIncome"
                   type="text"
                   placeholder="e.g. 500000"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.profile.businessExpectedMonthlyIncome)"
                 >
+                <p v-if="stepErrors.profile.businessExpectedMonthlyIncome" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.businessExpectedMonthlyIncome }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
                 <label class="font-[600] text-[1.3rem] text-[#0F172A]">Staff Size</label>
                 <select
                   v-model="form.businessProfile.staffSize"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none bg-white"
+                  :class="[inputClass(stepErrors.profile.staffSize), 'bg-white']"
                 >
                   <option value="">Select staff size</option>
                   <option value="1-5">1-5</option>
@@ -147,8 +178,11 @@
                   v-model="form.businessProfile.website"
                   type="text"
                   placeholder="https://..."
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.profile.website)"
                 >
+                <p v-if="stepErrors.profile.website" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.profile.website }}
+                </p>
               </div>
             </div>
 
@@ -158,8 +192,16 @@
                 v-model="form.businessProfile.businessDescription"
                 rows="3"
                 placeholder="Describe the goods/services sold by this business..."
-                class="w-full rounded-xl border border-slate-200 p-3 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                :class="[
+                  'w-full rounded-xl border p-3 text-[1.3rem] text-[#1B1B19] focus:outline-none',
+                  stepErrors.profile.businessDescription
+                    ? 'border-rose-400 bg-rose-50 focus:border-rose-500'
+                    : 'border-slate-200 focus:border-primary'
+                ]"
               />
+              <p v-if="stepErrors.profile.businessDescription" class="text-[1.2rem] text-rose-600">
+                {{ stepErrors.profile.businessDescription }}
+              </p>
             </div>
 
             <!-- CAC Document Upload -->
@@ -169,15 +211,25 @@
                 <span v-if="uploadingDoc === 'cac'" class="text-[1.2rem] text-primary">Uploading...</span>
               </label>
               <div class="flex items-center gap-3">
-                <p class="flex-1 h-12 rounded-xl border border-slate-200 bg-slate-50 px-4 text-[1.3rem] text-slate-600 flex items-center">
-                    {{ documentStatus('cac', props.merchant?.cacDocumentOnFile) }}
-                  </p>
+                <p
+                  :class="[
+                    'flex-1 h-12 rounded-xl border px-4 text-[1.3rem] flex items-center',
+                    stepErrors.profile.cacDocumentFileId
+                      ? 'border-rose-400 bg-rose-50 text-rose-700'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
+                  ]"
+                >
+                  {{ documentStatus('cac', props.merchant?.cacDocumentOnFile) }}
+                </p>
                 <label class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 cursor-pointer flex items-center gap-2 text-[1.3rem] font-semibold text-slate-700">
                   <span class="material-symbols-outlined text-[1.8rem]">upload_file</span>
                   <span>Upload</span>
                   <input type="file" class="hidden" accept=".pdf,.png,.jpg,.jpeg" @change="uploadFile($event, 'cac')" >
                 </label>
               </div>
+              <p v-if="stepErrors.profile.cacDocumentFileId" class="text-[1.2rem] text-rose-600">
+                {{ stepErrors.profile.cacDocumentFileId }}
+              </p>
             </div>
           </div>
 
@@ -192,9 +244,11 @@
                   v-model="form.businessContact.businessPrimaryPhoneNumber"
                   type="text"
                   placeholder="e.g. +2348012345678"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.contact.businessPrimaryPhoneNumber)"
                 >
+                <p v-if="stepErrors.contact.businessPrimaryPhoneNumber" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessPrimaryPhoneNumber }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -203,8 +257,11 @@
                   v-model="form.businessContact.businessSecondaryPhoneNumber"
                   type="text"
                   placeholder="Optional alternate phone"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.contact.businessSecondaryPhoneNumber)"
                 >
+                <p v-if="stepErrors.contact.businessSecondaryPhoneNumber" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessSecondaryPhoneNumber }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -213,8 +270,11 @@
                   v-model="form.businessContact.businessSupportEmailAddress"
                   type="email"
                   placeholder="support@merchant.com"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.contact.businessSupportEmailAddress)"
                 >
+                <p v-if="stepErrors.contact.businessSupportEmailAddress" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessSupportEmailAddress }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -223,8 +283,11 @@
                   v-model="form.businessContact.businessGeneralEmailAddress"
                   type="email"
                   placeholder="hello@merchant.com"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.contact.businessGeneralEmailAddress)"
                 >
+                <p v-if="stepErrors.contact.businessGeneralEmailAddress" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessGeneralEmailAddress }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -233,8 +296,11 @@
                   v-model="form.businessContact.businessCountry"
                   type="text"
                   placeholder="Nigeria"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.contact.businessCountry)"
                 >
+                <p v-if="stepErrors.contact.businessCountry" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessCountry }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -243,8 +309,11 @@
                   v-model="form.businessContact.businessState"
                   type="text"
                   placeholder="Lagos"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.contact.businessState)"
                 >
+                <p v-if="stepErrors.contact.businessState" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessState }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -253,8 +322,11 @@
                   v-model="form.businessContact.businessCity"
                   type="text"
                   placeholder="Ikeja"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.contact.businessCity)"
                 >
+                <p v-if="stepErrors.contact.businessCity" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.contact.businessCity }}
+                </p>
               </div>
             </div>
 
@@ -264,8 +336,11 @@
                 v-model="form.businessContact.businessAddress"
                 type="text"
                 placeholder="12 Allen Avenue, Ikeja, Lagos"
-                class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                :class="inputClass(stepErrors.contact.businessAddress)"
               >
+              <p v-if="stepErrors.contact.businessAddress" class="text-[1.2rem] text-rose-600">
+                {{ stepErrors.contact.businessAddress }}
+              </p>
             </div>
           </div>
 
@@ -280,9 +355,11 @@
                   v-model="form.ownerKyc.firstName"
                   type="text"
                   placeholder="First name"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.kyc.firstName)"
                 >
+                <p v-if="stepErrors.kyc.firstName" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.kyc.firstName }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -293,9 +370,11 @@
                   v-model="form.ownerKyc.lastName"
                   type="text"
                   placeholder="Last name"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.kyc.lastName)"
                 >
+                <p v-if="stepErrors.kyc.lastName" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.kyc.lastName }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -306,9 +385,11 @@
                   v-model="form.ownerKyc.phoneNumber"
                   type="text"
                   placeholder="e.g. +2348012345678"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                  required
+                  :class="inputClass(stepErrors.kyc.phoneNumber)"
                 >
+                <p v-if="stepErrors.kyc.phoneNumber" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.kyc.phoneNumber }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -316,8 +397,11 @@
                 <input
                   v-model="form.ownerKyc.dateOfBirth"
                   type="date"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.kyc.dateOfBirth)"
                 >
+                <p v-if="stepErrors.kyc.dateOfBirth" class="text-[1.2rem] text-rose-600">
+                  {{ stepErrors.kyc.dateOfBirth }}
+                </p>
               </div>
 
               <div class="flex flex-col gap-y-[0.6rem]">
@@ -326,7 +410,7 @@
                   v-model="form.ownerKyc.nationality"
                   type="text"
                   placeholder="Nigerian"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.kyc.nationality)"
                 >
               </div>
 
@@ -334,7 +418,7 @@
                 <label class="font-[600] text-[1.3rem] text-[#0F172A]">ID Type</label>
                 <select
                   v-model="form.ownerKyc.idType"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none bg-white"
+                  :class="[inputClass(stepErrors.kyc.idType), 'bg-white']"
                 >
                   <option value="">Select ID Type</option>
                   <option value="NATIONAL_ID">National ID / NIN</option>
@@ -350,7 +434,7 @@
                   v-model="form.ownerKyc.idNumber"
                   type="text"
                   :placeholder="props.merchant?.owner?.idNumber ? `On file: ${props.merchant.owner.idNumber}. Leave blank to keep it` : 'ID document number'"
-                  class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
+                  :class="inputClass(stepErrors.kyc.idNumber)"
                 >
               </div>
             </div>
@@ -363,9 +447,11 @@
                 v-model="form.ownerKyc.address"
                 type="text"
                 placeholder="Residential street address"
-                class="h-12 rounded-xl border border-slate-200 px-4 text-[1.3rem] text-[#1B1B19] focus:border-primary focus:outline-none"
-                required
+                :class="inputClass(stepErrors.kyc.address)"
               >
+              <p v-if="stepErrors.kyc.address" class="text-[1.2rem] text-rose-600">
+                {{ stepErrors.kyc.address }}
+              </p>
             </div>
 
             <!-- KYC Documents -->
@@ -477,11 +563,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch } from 'vue'
+import { computed, ref, reactive, watch } from 'vue'
 import { VueFinalModal } from 'vue-final-modal'
 import { useAdminMerchantsStore } from '~/stores/adminMerchants.store.js'
 import { useToastStore } from '~/stores/toast.store.js'
 import { handleCredentialUpload } from '~/utils/helpers.js'
+import {
+  staffCompliancePayloadSchema,
+  validateStaffComplianceStep,
+} from '~/schemas/complianceSchema'
 
 const props = defineProps({
   tenantId: { type: String, required: true },
@@ -498,11 +588,14 @@ const tabs = [
   { id: 'contact', label: '2. Business Contact', icon: 'contact_mail' },
   { id: 'kyc', label: '3. Owner KYC', icon: 'person' },
 ]
+const tabOrder = ['profile', 'contact', 'kyc']
 
 const activeTab = ref('profile')
 const isSubmitting = ref(false)
 const uploadedNames = reactive({ cac: '', idDoc: '', profile: '', proof: '' })
 const uploadingDoc = ref('')
+const stepErrors = reactive({ profile: {}, contact: {}, kyc: {} })
+const attemptedSteps = reactive({ profile: false, contact: false, kyc: false })
 
 const form = reactive({
   businessProfile: {
@@ -523,6 +616,7 @@ const form = reactive({
   },
   businessContact: {
     businessCountry: 'Nigeria',
+    businessState: '',
     businessCity: '',
     businessAddress: '',
     businessPrimaryPhoneNumber: '',
@@ -546,8 +640,75 @@ const form = reactive({
   },
 })
 
+function inputClass(error) {
+  return [
+    'h-12 rounded-xl border px-4 text-[1.3rem] text-[#1B1B19] focus:outline-none',
+    error
+      ? 'border-rose-400 bg-rose-50 focus:border-rose-500'
+      : 'border-slate-200 focus:border-primary',
+  ]
+}
+
+function stepErrorCount(stepId) {
+  return Object.keys(stepErrors[stepId] || {}).length
+}
+
+const currentStepErrorCount = computed(() => stepErrorCount(activeTab.value))
+
+function getStepData(stepId) {
+  if (stepId === 'profile') {
+    return {
+      ...form.businessProfile,
+      hasExistingCacDocument: Boolean(props.merchant?.cacDocumentOnFile),
+    }
+  }
+  if (stepId === 'contact') {
+    return { ...form.businessContact }
+  }
+  return { ...form.ownerKyc }
+}
+
+function validateStep(stepId) {
+  attemptedSteps[stepId] = true
+  const result = validateStaffComplianceStep(stepId, getStepData(stepId))
+  stepErrors[stepId] = result.errors
+  return result.success
+}
+
+function resetValidation() {
+  for (const stepId of tabOrder) {
+    stepErrors[stepId] = {}
+    attemptedSteps[stepId] = false
+  }
+}
+
+watch(
+  () => ({ ...form.businessProfile }),
+  () => {
+    if (attemptedSteps.profile) validateStep('profile')
+  },
+  { deep: true }
+)
+
+watch(
+  () => ({ ...form.businessContact }),
+  () => {
+    if (attemptedSteps.contact) validateStep('contact')
+  },
+  { deep: true }
+)
+
+watch(
+  () => ({ ...form.ownerKyc }),
+  () => {
+    if (attemptedSteps.kyc) validateStep('kyc')
+  },
+  { deep: true }
+)
+
 function populateForm(m) {
   if (!m) return
+  resetValidation()
   form.businessProfile.businessTradingName = m.businessTradingName || ''
   form.businessProfile.businessType = m.businessType ? m.businessType.toLowerCase() : 'starter'
   form.businessProfile.businessRegistrationNumber = m.businessRegistrationNumber || ''
@@ -564,6 +725,7 @@ function populateForm(m) {
   form.businessProfile.staffSize = m.staffSize || ''
 
   form.businessContact.businessCountry = m.businessCountry || 'Nigeria'
+  form.businessContact.businessState = m.businessState || ''
   form.businessContact.businessCity = m.businessCity || ''
   form.businessContact.businessAddress = m.businessAddress || ''
   form.businessContact.businessPrimaryPhoneNumber = m.businessPrimaryPhoneNumber || ''
@@ -596,7 +758,25 @@ watch(
   { immediate: true }
 )
 
+function selectTab(targetId) {
+  const currentIndex = tabOrder.indexOf(activeTab.value)
+  const targetIndex = tabOrder.indexOf(targetId)
+  if (targetIndex <= currentIndex) {
+    activeTab.value = targetId
+    return
+  }
+  for (let i = currentIndex; i < targetIndex; i++) {
+    const stepId = tabOrder[i]
+    if (!validateStep(stepId)) {
+      activeTab.value = stepId
+      return
+    }
+  }
+  activeTab.value = targetId
+}
+
 function goToNextTab() {
+  if (!validateStep(activeTab.value)) return
   if (activeTab.value === 'profile') activeTab.value = 'contact'
   else if (activeTab.value === 'contact') activeTab.value = 'kyc'
 }
@@ -633,6 +813,8 @@ async function uploadFile(e, type) {
 }
 
 function handleClose(close) {
+  resetValidation()
+  activeTab.value = 'profile'
   if (close && typeof close === 'function') {
     close()
   }
@@ -640,71 +822,34 @@ function handleClose(close) {
 }
 
 async function handleSubmit(close) {
-  // Sync fullName if not set
-  if (!form.ownerKyc.fullName && (form.ownerKyc.firstName || form.ownerKyc.lastName)) {
-    form.ownerKyc.fullName = `${form.ownerKyc.firstName} ${form.ownerKyc.lastName}`.trim()
-  }
+  if (isSubmitting.value) return
 
-  // Basic validation check
-  if (!form.businessProfile.businessTradingName) {
-    activeTab.value = 'profile'
-    toastStore.error('Please provide a business trading name.', '')
-    return
+  // Validate every step in order and jump to the first failing step
+  let firstInvalidStep = null
+  for (const stepId of tabOrder) {
+    if (!validateStep(stepId) && !firstInvalidStep) {
+      firstInvalidStep = stepId
+    }
   }
-  if (!form.businessContact.businessPrimaryPhoneNumber) {
-    activeTab.value = 'contact'
-    toastStore.error('Please provide a primary contact phone number.', '')
-    return
-  }
-  if (!form.ownerKyc.firstName || !form.ownerKyc.lastName || !form.ownerKyc.phoneNumber || !form.ownerKyc.address) {
-    activeTab.value = 'kyc'
-    toastStore.error('Please fill in required owner details (names, phone, address).', '')
+  if (firstInvalidStep) {
+    activeTab.value = firstInvalidStep
     return
   }
 
   isSubmitting.value = true
   try {
-    const payload = {
+    const payload = staffCompliancePayloadSchema.parse({
       businessProfile: {
-        businessTradingName: form.businessProfile.businessTradingName || undefined,
-        businessType: form.businessProfile.businessType || undefined,
-        businessRegistrationNumber: form.businessProfile.businessRegistrationNumber || undefined,
-        website: form.businessProfile.website || undefined,
-        businessDescription: form.businessProfile.businessDescription || undefined,
-        industry: form.businessProfile.industry || undefined,
-        businessTaxIdNumber: form.businessProfile.businessTaxIdNumber || undefined,
-        businessExpectedMonthlyIncome: form.businessProfile.businessExpectedMonthlyIncome || undefined,
-        businessState: form.businessProfile.businessState || undefined,
-        businessCountry: form.businessProfile.businessCountry || undefined,
-        businessCity: form.businessProfile.businessCity || undefined,
-        businessAddress: form.businessProfile.businessAddress || undefined,
-        cacDocumentFileId: form.businessProfile.cacDocumentFileId || undefined,
-        staffSize: form.businessProfile.staffSize || undefined,
+        ...form.businessProfile,
+        businessState: form.businessContact.businessState || form.businessProfile.businessState,
+        hasExistingCacDocument: Boolean(props.merchant?.cacDocumentOnFile),
       },
-      businessContact: {
-        businessCountry: form.businessContact.businessCountry || undefined,
-        businessCity: form.businessContact.businessCity || undefined,
-        businessAddress: form.businessContact.businessAddress || undefined,
-        businessPrimaryPhoneNumber: form.businessContact.businessPrimaryPhoneNumber || undefined,
-        businessSecondaryPhoneNumber: form.businessContact.businessSecondaryPhoneNumber || undefined,
-        businessSupportEmailAddress: form.businessContact.businessSupportEmailAddress || undefined,
-        businessGeneralEmailAddress: form.businessContact.businessGeneralEmailAddress || undefined,
-      },
+      businessContact: { ...form.businessContact },
       ownerKyc: {
+        ...form.ownerKyc,
         fullName: form.ownerKyc.fullName || `${form.ownerKyc.firstName} ${form.ownerKyc.lastName}`.trim(),
-        firstName: form.ownerKyc.firstName,
-        lastName: form.ownerKyc.lastName,
-        phoneNumber: form.ownerKyc.phoneNumber,
-        address: form.ownerKyc.address,
-        idNumber: form.ownerKyc.idNumber || undefined,
-        dateOfBirth: form.ownerKyc.dateOfBirth || undefined,
-        nationality: form.ownerKyc.nationality || undefined,
-        idType: form.ownerKyc.idType || undefined,
-        idDocumentFileId: form.ownerKyc.idDocumentFileId || undefined,
-        profileFileId: form.ownerKyc.profileFileId || undefined,
-        proofOfAddressFileId: form.ownerKyc.proofOfAddressFileId || undefined,
       },
-    }
+    })
 
     await adminMerchantsStore.completeCompliance(props.tenantId, payload)
     emit('completed')
