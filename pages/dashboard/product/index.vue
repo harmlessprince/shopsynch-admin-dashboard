@@ -32,6 +32,7 @@ const filters = reactive({
   tenantId: "",
   category: "",
   status: "",
+  moderationStatus: "",
   availability: "",
   mode: route.query.mode === "test" ? "test" : "live",
   page: 1,
@@ -101,6 +102,14 @@ const availabilityOptions = [
   { label: "Out of Stock", value: "false" },
 ];
 
+const moderationOptions = [
+  { label: "All Compliance", value: "" },
+  { label: "Blocked (All)", value: "BLOCKED" },
+  { label: "Auto-Blocked (Tobacco/Policy)", value: "AUTO_BLOCKED" },
+  { label: "Admin Takedown", value: "ADMIN_TAKEDOWN" },
+  { label: "Clear", value: "CLEAR" },
+];
+
 const tableHeaders = [
   { title: "Product", accessor: "name" },
   { title: "Merchant", accessor: "tenantId" },
@@ -156,6 +165,9 @@ function getQueryFromFilters() {
   if (filters.availability !== "") {
     query.availability = filters.availability === "true";
   }
+  if (filters.moderationStatus) {
+    query.moderationStatus = filters.moderationStatus;
+  }
   return query;
 }
 
@@ -175,6 +187,7 @@ const hasActiveFilters = computed(() =>
     filters.tenantId ||
     filters.category ||
     filters.status ||
+    filters.moderationStatus ||
     filters.availability !== ""
   )
 );
@@ -186,6 +199,7 @@ function resetFilters() {
     tenantId: "",
     category: "",
     status: "",
+    moderationStatus: "",
     availability: "",
     page: 1,
   });
@@ -220,11 +234,12 @@ watch(
     filters.tenantId,
     filters.category,
     filters.status,
+    filters.moderationStatus,
     filters.availability,
     filters.mode,
   ],
   (newVals, oldVals) => {
-    if (newVals[6] !== oldVals?.[6]) {
+    if (newVals[7] !== oldVals?.[7]) {
       router.replace({ query: { ...route.query, mode: filters.mode } });
     }
     filters.page = 1;
@@ -390,6 +405,19 @@ onMounted(async () => {
             </option>
           </select>
         </div>
+
+        <!-- Compliance Moderation Filter -->
+        <div>
+          <label class="block text-[1.2rem] font-semibold text-slate-600 mb-1">Compliance</label>
+          <select
+            v-model="filters.moderationStatus"
+            class="w-full h-[4.2rem] rounded-[8px] border border-slate-200 px-3 text-[1.3rem] text-slate-800 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary bg-white"
+          >
+            <option v-for="opt in moderationOptions" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </div>
       </div>
 
       <!-- Active Filters Reset -->
@@ -450,6 +478,19 @@ onMounted(async () => {
                 {{ row.name }}
               </NuxtLink>
               <div class="flex items-center gap-2 flex-wrap text-[1.1rem] mt-0.5">
+                <span
+                  v-if="row.moderationStatus === 'AUTO_BLOCKED' || row.moderationStatus === 'ADMIN_TAKEDOWN'"
+                  class="rounded-full bg-rose-100 px-2 py-0.5 text-[1rem] font-bold text-rose-700"
+                  :title="row.moderationReason || 'Blocked from online storefront'"
+                >
+                  {{ row.moderationStatus === 'AUTO_BLOCKED' ? 'Auto-Blocked' : 'Admin Takedown' }}
+                </span>
+                <span
+                  v-if="row.ageRestricted"
+                  class="rounded-full bg-amber-100 px-2 py-0.5 text-[1rem] font-bold text-amber-800"
+                >
+                  18+
+                </span>
                 <span v-if="row.sku" class="text-slate-500">
                   SKU: <strong class="text-slate-700 font-mono">{{ row.sku }}</strong>
                 </span>
