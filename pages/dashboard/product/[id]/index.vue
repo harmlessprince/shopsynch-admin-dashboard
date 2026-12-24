@@ -55,6 +55,60 @@ const archiveModal = reactive({
   open: false,
   loading: false,
 })
+const moderationModal = reactive({
+  open: false,
+  reason: '',
+  loading: false,
+})
+
+const productIsModerationBlocked = computed(() => (
+  product.value?.moderationStatus === 'AUTO_BLOCKED' || product.value?.moderationStatus === 'ADMIN_TAKEDOWN'
+))
+
+const openTakedownModal = () => {
+  moderationModal.reason = product.value?.moderationReason || ''
+  moderationModal.open = true
+}
+
+const closeTakedownModal = () => {
+  if (moderationModal.loading) return
+  moderationModal.open = false
+}
+
+const confirmTakedownAction = async () => {
+  if (!product.value || moderationModal.loading) return
+  try {
+    moderationModal.loading = true
+    const response = await productStore.takedownProduct(product.value.id, moderationModal.reason, activeMode.value)
+    if (response?.status) {
+      toastStore.success(response.message || 'Product removed from online storefront for compliance')
+      moderationModal.open = false
+      await loadProduct()
+    }
+  } catch (error) {
+    logger.error('Failed to take down product', error)
+    toastStore.error('Failed to take down product')
+  } finally {
+    moderationModal.loading = false
+  }
+}
+
+const handleRestoreCompliance = async () => {
+  if (!product.value || moderationModal.loading) return
+  try {
+    moderationModal.loading = true
+    const response = await productStore.restoreProduct(product.value.id, activeMode.value)
+    if (response?.status) {
+      toastStore.success(response.message || 'Product restored to online storefront')
+      await loadProduct()
+    }
+  } catch (error) {
+    logger.error('Failed to restore product', error)
+    toastStore.error('Failed to restore product')
+  } finally {
+    moderationModal.loading = false
+  }
+}
 
 const productId = route.params.id
 const activeMode = computed(() => route.query.mode === 'test' ? 'test' : 'live')
@@ -762,6 +816,28 @@ const storefrontUrl = computed(() => {
             <span>Gallery</span>
           </BaseButton>
 
+          <!-- Compliance Takedown / Restore Action -->
+          <BaseButton
+            v-if="productIsModerationBlocked"
+            variant="outline"
+            class="h-10 px-3.5 rounded-[10px] text-xs font-semibold flex items-center gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+            :disabled="moderationModal.loading"
+            @click="handleRestoreCompliance"
+          >
+            <span class="material-symbols-outlined text-base">verified_user</span>
+            <span>Restore Listing</span>
+          </BaseButton>
+          <BaseButton
+            v-else
+            variant="outline"
+            class="h-10 px-3.5 rounded-[10px] text-xs font-semibold flex items-center gap-1.5 border-rose-300 text-rose-700 hover:bg-rose-50"
+            :disabled="moderationModal.loading"
+            @click="openTakedownModal"
+          >
+            <span class="material-symbols-outlined text-base">gpp_bad</span>
+            <span>Compliance Takedown</span>
+          </BaseButton>
+
           <!-- Destructive / Status Action -->
           <BaseButton
             variant="outline"
@@ -783,6 +859,32 @@ const storefrontUrl = computed(() => {
             <span>Edit Product</span>
           </BaseButton>
         </div>
+      </div>
+
+      <!-- Compliance Moderation Banner -->
+      <div
+        v-if="productIsModerationBlocked"
+        class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+      >
+        <div class="flex items-start gap-3">
+          <span class="material-symbols-outlined text-rose-600 text-2xl shrink-0">gpp_bad</span>
+          <div>
+            <p class="font-bold">
+              {{ product.moderationStatus === 'AUTO_BLOCKED' ? 'Auto-Blocked for Compliance' : 'Taken Down by Admin Compliance' }}
+            </p>
+            <p class="mt-0.5 text-rose-800">
+              {{ product.moderationReason || 'This product is hidden from all online storefronts, AI/chat channels, and checkouts.' }}
+            </p>
+          </div>
+        </div>
+        <BaseButton
+          variant="outline"
+          class="h-9 px-3.5 rounded-[8px] text-xs font-semibold border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 shrink-0"
+          :disabled="moderationModal.loading"
+          @click="handleRestoreCompliance"
+        >
+          Restore Listing
+        </BaseButton>
       </div>
 
       <!-- TIER 1: Main Product Overview Canvas (Executive Glance) -->
@@ -1701,6 +1803,53 @@ const storefrontUrl = computed(() => {
         @cancel="closeArchiveModal"
         @confirm="confirmArchiveAction"
       />
+
+      <!-- Compliance Takedown Modal -->
+      <div
+        v-if="moderationModal.open"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+        @click.self="closeTakedownModal"
+      >
+        <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-slate-200 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Compliance Takedown</h3>
+              <p class="mt-1 text-sm text-slate-600">
+                Hide <strong>{{ product?.name }}</strong> from all online storefronts, AI/chat channels, and checkouts.
+              </p>
+            </div>
+            <button type="button" class="text-slate-400 hover:text-slate-600" @click="closeTakedownModal">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <div>
+            <label for="moderation-reason" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Reason (shown to merchant)
+            </label>
+            <textarea
+              id="moderation-reason"
+              v-model="moderationModal.reason"
+              rows="3"
+              maxlength="500"
+              placeholder="e.g. Prohibited tobacco/nicotine product under Nigeria's National Tobacco Control Act 2015."
+              class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <BaseButton variant="outline" class="h-10 px-4 rounded-[10px] text-xs font-semibold" @click="closeTakedownModal">
+              Cancel
+            </BaseButton>
+            <BaseButton
+              variant="primary"
+              class="h-10 px-4 rounded-[10px] text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white"
+              :disabled="moderationModal.loading"
+              @click="confirmTakedownAction"
+            >
+              {{ moderationModal.loading ? 'Taking down...' : 'Confirm Takedown' }}
+            </BaseButton>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Product Not Found State -->

@@ -125,6 +125,8 @@ export const endpoints = {
             delete: "/v1/admin/products/:id",
             archive: "/v1/admin/products/:id/archive",
             unarchive: "/v1/admin/products/:id/unarchive",
+            takedown: "/v1/admin/products/:id/takedown",
+            restore: "/v1/admin/products/:id/restore",
             unitSuggestions: "/v1/admin/products/unit-suggestions",
             unitScaffolds: "/v1/admin/products/merchants/:tenantId/unit-scaffolds",
             generateSku: "/v1/admin/products/merchants/:tenantId/skus/generate",

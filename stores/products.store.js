@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { useApiService } from "~/services/apiService.js";
 import { endpoints } from "~/utils/endpoints.js";
+import { moderateProductSchema } from "~/schemas/productModeration.schema.ts";
 import { ref } from "vue";
 import { getPaginatedData } from "~/utils/helpers.js";
 export const useProductStore = defineStore("productsStore", () => {
@@ -152,6 +153,27 @@ export const useProductStore = defineStore("productsStore", () => {
     return response;
   }
 
+  async function takedownProduct(id, reason = "", mode = null) {
+    const resolvedMode = mode || currentProductMode.value || "live";
+    const payload = moderateProductSchema.parse({ reason: reason || "" });
+    const response = await post(
+      endpoints.admin.products.takedown.replace(":id", id),
+      payload,
+      { forceMode: resolvedMode }
+    );
+    return response;
+  }
+
+  async function restoreProduct(id, mode = null) {
+    const resolvedMode = mode || currentProductMode.value || "live";
+    const response = await post(
+      endpoints.admin.products.restore.replace(":id", id),
+      {},
+      { forceMode: resolvedMode }
+    );
+    return response;
+  }
+
   async function getProductWithInventory(id, mode = null) {
     const resolvedMode = mode || currentProductMode.value || "live";
     const response = await get(
@@ -237,6 +259,8 @@ export const useProductStore = defineStore("productsStore", () => {
     deleteProduct,
     archiveProduct,
     unarchiveProduct,
+    takedownProduct,
+    restoreProduct,
     getProductWithInventory,
     getProductInventory,
     getUnitSuggestions,
