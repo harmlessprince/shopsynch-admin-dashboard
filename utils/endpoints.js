@@ -432,5 +432,8 @@ export const endpoints = {
             updatePoweredByBadge: "/v1/admin/tenants/:tenantId/powered-by-badge",
             storefrontAttributionSummary: "/v1/admin/attribution/storefront-summary",
         },
+        channels: {
+            status: "/v1/admin/channels/status",
+        },
     },
 }
