@@ -391,6 +391,11 @@ export const endpoints = {
             tools: "/v1/admin/assistant/analytics/tools",
             events: "/v1/admin/assistant/analytics/events",
         },
+        assistantKnowledge: {
+            status: "/v1/admin/assistant/knowledge/status",
+            runs: "/v1/admin/assistant/knowledge/runs",
+            reembed: "/v1/admin/assistant/knowledge/reembed",
+        },
         notifications: {
             preferences: "/v1/admin/notification-preferences",
             preferenceDetail: "/v1/admin/notification-preferences/:notifiableType/:notifiableId",
