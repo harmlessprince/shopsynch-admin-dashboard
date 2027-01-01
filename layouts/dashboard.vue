@@ -57,6 +57,8 @@ watch(
       currentPageTitle.value = "Feature Flags";
     } else if (newPath.includes("/dashboard/whatsapp-templates")) {
       currentPageTitle.value = "WhatsApp Templates";
+    } else if (newPath.includes("/dashboard/channel-diagnostics")) {
+      currentPageTitle.value = "Channel Diagnostics";
     } else if (newPath.includes("/dashboard/billing")) {
       currentPageTitle.value = "Billing";
     } else if (newPath.includes("/dashboard/affiliates")) {
@@ -219,6 +221,14 @@ const dashboardSidebarMenu = [
     icon: "chat",
     activeIcon: "chat",
     link: "/dashboard/whatsapp-templates",
+    comingSoon: false,
+  },
+  {
+    key: "channel-diagnostics",
+    name: "Channel Diagnostics",
+    icon: "monitor_heart",
+    activeIcon: "monitor_heart",
+    link: "/dashboard/channel-diagnostics",
     comingSoon: false,
   },
   {
