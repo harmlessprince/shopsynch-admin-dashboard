@@ -71,6 +71,8 @@ watch(
       currentPageTitle.value = "Scheduler Operations";
     } else if (newPath.includes("/dashboard/payment-gateways")) {
       currentPageTitle.value = "Payment Gateways";
+    } else if (newPath.includes("/dashboard/assistant-knowledge")) {
+      currentPageTitle.value = "Assistant Knowledge Base";
     } else if (newPath.includes("/dashboard/ai-analytics")) {
       currentPageTitle.value = "AI & Assistant Analytics";
     } else if (newPath.includes("/dashboard/vision-search")) {
@@ -281,6 +283,14 @@ const dashboardSidebarMenu = [
     icon: "smart_toy",
     activeIcon: "smart_toy",
     link: "/dashboard/ai-analytics",
+    comingSoon: false,
+  },
+  {
+    key: "assistant-knowledge",
+    name: "Assistant Knowledge",
+    icon: "menu_book",
+    activeIcon: "menu_book",
+    link: "/dashboard/assistant-knowledge",
     comingSoon: false,
   },
   {
