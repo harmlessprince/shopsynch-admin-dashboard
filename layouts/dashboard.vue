@@ -57,6 +57,8 @@ watch(
       currentPageTitle.value = "Feature Flags";
     } else if (newPath.includes("/dashboard/whatsapp-templates")) {
       currentPageTitle.value = "WhatsApp Templates";
+    } else if (newPath.includes("/dashboard/channel-diagnostics")) {
+      currentPageTitle.value = "Channel Diagnostics";
     } else if (newPath.includes("/dashboard/billing")) {
       currentPageTitle.value = "Billing";
     } else if (newPath.includes("/dashboard/affiliates")) {
@@ -71,6 +73,8 @@ watch(
       currentPageTitle.value = "Scheduler Operations";
     } else if (newPath.includes("/dashboard/payment-gateways")) {
       currentPageTitle.value = "Payment Gateways";
+    } else if (newPath.includes("/dashboard/assistant-knowledge")) {
+      currentPageTitle.value = "Assistant Knowledge Base";
     } else if (newPath.includes("/dashboard/ai-analytics")) {
       currentPageTitle.value = "AI & Assistant Analytics";
     } else if (newPath.includes("/dashboard/vision-search")) {
@@ -220,6 +224,14 @@ const dashboardSidebarMenu = [
     comingSoon: false,
   },
   {
+    key: "channel-diagnostics",
+    name: "Channel Diagnostics",
+    icon: "monitor_heart",
+    activeIcon: "monitor_heart",
+    link: "/dashboard/channel-diagnostics",
+    comingSoon: false,
+  },
+  {
     key: "billing",
     name: "Billing",
     icon: "payments",
@@ -281,6 +293,14 @@ const dashboardSidebarMenu = [
     icon: "smart_toy",
     activeIcon: "smart_toy",
     link: "/dashboard/ai-analytics",
+    comingSoon: false,
+  },
+  {
+    key: "assistant-knowledge",
+    name: "Assistant Knowledge",
+    icon: "menu_book",
+    activeIcon: "menu_book",
+    link: "/dashboard/assistant-knowledge",
     comingSoon: false,
   },
   {
